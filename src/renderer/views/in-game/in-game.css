@@ -1,0 +1,970 @@
+/* The in-game view (D-054), Quiet style: ported from prototype/in-game-v3.html (layout D · Slots). */
+.ig {
+  --ig-game: #8fd3e8;
+  --ig-gold: #e9cb83;
+  --ig-hot: #f0b98a;
+  --ig-real: #c9b8ff;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(380px, 0.9fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'plan game'
+    'band game';
+  gap: 14px 20px;
+  padding: 4px 18px 18px;
+  min-height: 0;
+}
+.ig > * {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+.ig-plan {
+  grid-area: plan;
+  padding: 10px 12px 8px;
+}
+.ig-band {
+  grid-area: band;
+  border-top: 1px solid var(--color-line);
+  padding: 14px 8px 0;
+}
+.ig-game {
+  grid-area: game;
+  padding: 12px 16px 16px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 0.025);
+}
+.ig.is-lost .ig-plan > :not(.ig-lost),
+.ig.is-lost .ig-band {
+  opacity: 0.55;
+}
+.ig h2 {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+.ig h3 {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+.ig b {
+  font-weight: 600;
+  color: var(--color-text);
+}
+.ig b.up {
+  color: var(--color-up);
+}
+.ig b.down {
+  color: var(--color-down);
+}
+.ig-sub {
+  font-size: 12.5px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ig-rec {
+  font-weight: 600;
+  color: var(--color-up);
+}
+.ig-gm {
+  font-weight: 600;
+  color: var(--ig-game);
+  white-space: nowrap;
+}
+.ig-gap {
+  display: block;
+  height: 8px;
+}
+.ig-gap.big {
+  height: 18px;
+}
+.ig-lost {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--color-warn);
+}
+.ig-ph {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 0 0 10px;
+}
+.ig-context {
+  margin-left: auto;
+}
+.ig-side {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.ig-side.game {
+  color: var(--ig-game);
+}
+
+/* ── Build tabs ── */
+/* My champion, left of its builds and what each gives, as tall as both rows. */
+.ig-tabrow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.ig-tabrow .ig-champ {
+  width: 76px;
+  height: 76px;
+  flex: none;
+  border-radius: 14px;
+}
+.ig-tabcol {
+  flex: 1;
+  min-width: 0;
+}
+.ig-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.ig-tabs button {
+  display: grid;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-muted);
+  text-align: left;
+  line-height: 1.2;
+}
+.ig-tabs button:hover {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+.ig-tabs button[aria-pressed='true'] {
+  background: rgb(185 196 255 / 0.1);
+  color: var(--color-text);
+}
+.ig-t1 {
+  font-size: 15.5px;
+  font-weight: 500;
+}
+.ig-t2 {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ig-sktab {
+  padding: 8px 12px;
+}
+
+/* ── What the build gives ── */
+.ig-good {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 22px;
+  min-height: 22px;
+  padding: 0 4px;
+}
+.ig-foc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.ig-fo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.ig-pips {
+  display: inline-flex;
+  gap: 2px;
+}
+.ig-pips i {
+  width: 11px;
+  height: 5px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.12);
+}
+.ig-pips i.on {
+  background: #c8cdd4;
+}
+.ig-pk {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ig-curve {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 22px;
+}
+.ig-curve i {
+  width: 7px;
+  border-radius: 2px;
+  background: var(--color-up);
+}
+.ig-curve i.down {
+  background: var(--color-down);
+}
+
+/* ── Item order ── */
+.ig-slots {
+  display: grid;
+  grid-template-columns: auto auto repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 22px;
+  margin-top: 20px;
+}
+.ig-slot h3 {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ig-core {
+  display: flex;
+  gap: 8px;
+}
+.ig-st {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 3px;
+  width: 66px;
+  min-height: 76px;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--color-muted);
+  text-align: center;
+}
+.ig-st .gi {
+  width: 58px;
+  height: 58px;
+  border-radius: 13px;
+}
+.ig-st.is-now .gi {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+.ig-st.is-now {
+  font-weight: 600;
+  color: var(--color-accent);
+}
+.ig-st.is-done::after {
+  content: '✓';
+  position: absolute;
+  top: -5px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-up);
+  color: var(--color-bg);
+  font-size: 10px;
+  font-weight: 700;
+}
+.ig-prog {
+  max-width: 260px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ig-copt {
+  display: grid;
+  gap: 5px;
+}
+.ig-op {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.ig-op:hover {
+  background: var(--color-hover);
+}
+.ig-op.own {
+  background: rgb(255 255 255 / 0.04);
+}
+.ig-op .gi {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+}
+.ig-op.asked .gi {
+  box-shadow: 0 0 0 2px var(--ig-game);
+}
+.ig-op .ig-v {
+  font-size: 16px;
+}
+.ig-op .ig-k {
+  display: block;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--color-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ── Skill order ── */
+.ig-sup {
+  margin-top: 16px;
+}
+.ig-dsk {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-line);
+}
+.ig-dsk-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.ig .ig-dsk-h h2 {
+  font-size: 15px;
+}
+.ig-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--color-soft);
+  font-size: 13.5px;
+}
+.ig-seg button {
+  padding: 3px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.ig-seg button[aria-pressed='true'] {
+  background: rgb(255 255 255 / 0.12);
+  color: var(--color-text);
+}
+.ig-dsk-b {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.ig-maxo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ig-gt {
+  color: var(--color-muted);
+}
+.ig-ab {
+  position: relative;
+  display: inline-block;
+}
+.ig-ab .gi {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+.ig-ab i {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: #1b1e23;
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ig-wr {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.ig-g18 {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 22px repeat(18, minmax(14px, 1fr));
+  gap: 3px;
+  max-width: 670px;
+}
+.ig-key {
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+/* The points still to spend stand out; the spent ones step back. */
+.ig-c {
+  display: grid;
+  place-items: center;
+  height: 21px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 0.045);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ig-c.on {
+  background: var(--color-accent);
+  color: var(--color-deep);
+}
+.ig-c.on.ult {
+  background: var(--ig-gold);
+}
+.ig-c.on.spent {
+  background: rgb(185 196 255 / 0.26);
+  color: var(--color-text);
+}
+.ig-c.on.ult.spent {
+  background: rgb(233 203 131 / 0.28);
+}
+.ig-c.upnext {
+  box-shadow:
+    0 0 0 2px var(--color-bg),
+    0 0 0 4px var(--color-text);
+}
+
+/* ── This game ── */
+.ig-hd {
+  margin-bottom: 10px;
+  padding: 0 8px;
+}
+.ig-hd .ig-side {
+  display: block;
+}
+.ig .ig-ward b {
+  color: var(--color-warn);
+}
+.ig-next {
+  padding: 2px 8px 0;
+}
+.ig-next-id {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.ig-next-id .gi {
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+}
+.ig-n {
+  font-size: clamp(22px, 1.9vw, 30px);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+.ig-kpis {
+  display: flex;
+  gap: 26px;
+  margin-top: 8px;
+}
+.ig-kpis > div {
+  display: grid;
+  line-height: 1.1;
+}
+.ig-kpis .ig-v {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.ig-kpis .ig-k {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.ig .gold {
+  color: var(--ig-gold);
+}
+.ig-why {
+  --tc: var(--color-muted);
+  margin-top: 14px;
+  padding: 8px 0 8px 14px;
+  border-left: 3px solid var(--tc);
+  border-radius: 2px;
+}
+.ig-why-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+.ig-tag {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tc);
+}
+.ig-why-h .ig-fx {
+  font-size: 15.5px;
+}
+.ig .t-heal {
+  --tc: var(--color-down);
+}
+.ig .t-burst,
+.ig .t-dive {
+  --tc: var(--ig-hot);
+}
+.ig .t-cc {
+  --tc: var(--ig-real);
+}
+.ig .t-build,
+.ig .t-choice,
+.ig .t-damage {
+  --tc: var(--color-accent);
+}
+.ig .t-start,
+.ig .t-quest,
+.ig .t-carry,
+.ig .t-engage {
+  --tc: var(--color-up);
+}
+.ig-ev-l {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.ig-evr {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+}
+.ig-evr > .gi {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+.ig-evr .ig-t {
+  line-height: 1.25;
+}
+.ig-evr .ig-t b {
+  display: block;
+  font-size: 15px;
+}
+.ig-evr .ig-t span {
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+.ig-nv {
+  display: grid;
+  justify-items: end;
+  line-height: 1.1;
+}
+.ig-nv .ig-v {
+  font-size: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ig-nv .ig-k {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+.ig-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.ig-part {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 5px;
+  border-radius: 10px;
+  background: var(--color-soft);
+  box-shadow: inset 0 0 0 1px rgb(164 227 186 / 0.45);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ig-part .gi {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+.ig-ward {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 8px 0;
+  font-size: 13.5px;
+  color: var(--color-warn);
+}
+.ig-ward .gi {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.ig-sec {
+  margin-top: clamp(16px, 2.6vh, 26px);
+}
+.ig-sec h3 {
+  padding: 0 8px;
+}
+.ig-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ig-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+}
+button.ig-row:hover,
+button.ig-row:focus-visible {
+  background: var(--color-hover);
+}
+.ig-row > .gi {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+.ig-row.plain > .gi {
+  opacity: 0.7;
+}
+.ig-row.fit {
+  border-radius: 0 12px 12px 0;
+  box-shadow: inset 3px 0 0 var(--ig-game);
+}
+.ig-rw {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.ig-rn {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ig-rm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+.ig-rm .gi {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.ig-rm .ig-fx {
+  color: var(--color-text);
+}
+.ig-tg {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--tc);
+}
+.ig-num {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.ig-cost {
+  font-size: 15px;
+  color: var(--ig-gold);
+}
+.ig-imp {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.ig-go {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ig-game);
+}
+.ig-okline {
+  padding: 4px 8px;
+  font-size: 13.5px;
+  color: var(--color-muted);
+}
+.ig .ig-okline b {
+  color: var(--ig-game);
+}
+
+/* ── Band ── */
+.ig-bd {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.85fr) minmax(0, 1.3fr) minmax(270px, 0.95fr);
+  gap: 26px;
+}
+.ig-bh {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.ig .ig-bh h3 {
+  margin: 0;
+}
+.ig-now {
+  font-size: 24px;
+  font-weight: 300;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.ig .even {
+  color: var(--color-muted);
+}
+.ig-lanes {
+  display: grid;
+  gap: 4px;
+}
+.ig-ln {
+  display: grid;
+  grid-template-columns: 30px 18px 30px minmax(60px, 1fr) 52px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  border-radius: 10px;
+}
+.ig-ln:hover {
+  background: var(--color-hover);
+}
+.ig-ln.me {
+  background: rgb(185 196 255 / 0.06);
+}
+.ig-face,
+.ig-ln .ph {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+.ig-face.theirs {
+  opacity: 0.85;
+}
+.ig-ln .pos {
+  width: 16px;
+  height: 16px;
+  color: var(--color-muted);
+}
+.ig-dv {
+  position: relative;
+  height: 8px;
+}
+.ig-dv::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 50%;
+  width: 1px;
+  background: rgb(255 255 255 / 0.25);
+}
+.ig-dv i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 99px;
+}
+.ig-dv i.ahead {
+  left: 50%;
+  background: var(--color-up);
+}
+.ig-dv i.behind {
+  right: 50%;
+  background: var(--color-down);
+}
+.ig-ln .ig-v {
+  font-size: 15px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ig-chart {
+  position: relative;
+  height: clamp(100px, 15vh, 170px);
+  margin: 10px 0 50px 34px;
+}
+.ig-chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ig-chart line,
+.ig-chart polyline {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.ig-chart line.gridline {
+  stroke: rgb(255 255 255 / 0.06);
+}
+.ig-chart line.zero {
+  stroke: rgb(255 255 255 / 0.25);
+}
+.ig-chart polyline {
+  stroke-width: 2;
+}
+.ig-chart .above polygon {
+  fill: var(--color-up);
+  fill-opacity: 0.22;
+}
+.ig-chart .above polyline {
+  stroke: var(--color-up);
+}
+.ig-chart .below polygon {
+  fill: var(--color-down);
+  fill-opacity: 0.2;
+}
+.ig-chart .below polyline {
+  stroke: var(--color-down);
+}
+.ig-yl,
+.ig-xl {
+  position: absolute;
+  font-size: 11px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ig-yl {
+  left: -36px;
+  width: 30px;
+  text-align: right;
+  transform: translateY(-50%);
+}
+.ig-xl {
+  bottom: -18px;
+  transform: translateX(-50%);
+}
+.ig-ev {
+  position: absolute;
+  bottom: -46px;
+  width: 20px;
+  height: 20px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #1b1e23;
+  transform: translateX(-50%);
+}
+.ig-ev.ours {
+  box-shadow: 0 0 0 1.5px var(--color-up);
+}
+.ig-ev.theirs {
+  box-shadow: 0 0 0 1.5px var(--color-down);
+}
+.ig-ev .gi {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: none;
+}
+.ig-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 13.5px;
+  color: var(--color-muted);
+}
+.ig-objs {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+.ig-ob {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 6px 8px;
+  border-radius: 12px;
+}
+.ig-ob:hover {
+  background: var(--color-hover);
+}
+.ig-ob > .gi {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  background: none;
+}
+.ig-ob .ig-n {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.ig-d {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+.ig-tm {
+  display: grid;
+  justify-items: end;
+  line-height: 1.1;
+}
+.ig-tm .ig-v {
+  font-size: 24px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+.ig-tm .ig-k {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.ig-ob.soon .ig-tm .ig-v {
+  color: var(--color-warn);
+}
+.ig-ob.gone {
+  opacity: 0.5;
+}
+@media (max-width: 1500px) {
+  .ig-bd {
+    grid-template-columns: minmax(250px, 0.9fr) minmax(0, 1.2fr);
+  }
+  .ig-objs-w {
+    grid-column: 1 / -1;
+  }
+  .ig-band {
+    max-height: 32vh;
+  }
+  .ig-slots {
+    gap: 12px;
+  }
+  .ig-op {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .ig-op .gi {
+    width: 36px;
+    height: 36px;
+  }
+}

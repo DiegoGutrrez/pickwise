@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Pickwise app icon (D-125): the P of the logo (src/renderer/components/Logo.tsx), whose top bar is the first pick. -->
+  <title>Pickwise</title>
+  <rect width="256" height="256" rx="58" fill="#1B1F26"/>
+  <g transform="translate(62.4 208) scale(1.6)">
+    <path fill="#3FE09A" d="M0 -100H47.5A34.5 34.5 0 0 1 80.03 -77H0Z"/>
+    <path fill="#F2F4F7" d="M0 -70H27V-54H47.5A11.5 11.5 0 0 0 58.08 -70H81.71A34.5 34.5 0 0 1 47.5 -31H27V0H0Z"/>
+  </g>
+</svg>

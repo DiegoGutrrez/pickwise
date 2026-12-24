@@ -1,0 +1,5 @@
+# Keep LF in the working tree on every platform, so Prettier's check passes on Windows too.
+* text=auto eol=lf
+*.ico binary
+*.png binary
+*.jpg binary

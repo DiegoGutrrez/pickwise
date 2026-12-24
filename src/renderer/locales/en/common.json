@@ -1,0 +1,974 @@
+{
+  "app": {
+    "name": "Pickwise",
+    "loading": "Loading…"
+  },
+  "format": {
+    "percentSign": "%"
+  },
+  "common": {
+    "undo": "Undo",
+    "experimental": "experimental",
+    "separator": " · "
+  },
+  "client": {
+    "disconnected": "League client not running",
+    "connecting": "Connecting to the League client"
+  },
+  "phase": {
+    "idle": "Idle",
+    "lobby": "Lobby",
+    "matchmaking": "In queue",
+    "readyCheck": "Match found",
+    "champSelect": "Champ select",
+    "inGame": "In game",
+    "postGame": "Game over"
+  },
+  "idle": {
+    "label": "Your account",
+    "status": {
+      "waiting": "Waiting for champ select",
+      "lobby": "{{queue}} lobby",
+      "queueing": "In queue {{time}}",
+      "queueingNoTime": "In queue",
+      "estimate": "estimated {{time}}",
+      "fill": "Fill",
+      "found": "Match found",
+      "victory": "Victory",
+      "defeat": "Defeat",
+      "over": "Game over"
+    },
+    "queue": {
+      "400": "Normal Draft",
+      "420": "Ranked Solo/Duo",
+      "430": "Blind Pick",
+      "440": "Ranked Flex",
+      "450": "ARAM",
+      "480": "Swiftplay",
+      "490": "Quickplay",
+      "other": "Custom or event"
+    },
+    "rank": {
+      "title": "Your rank",
+      "UNRANKED": "Unranked",
+      "IRON": "Iron",
+      "BRONZE": "Bronze",
+      "SILVER": "Silver",
+      "GOLD": "Gold",
+      "PLATINUM": "Platinum",
+      "EMERALD": "Emerald",
+      "DIAMOND": "Diamond",
+      "MASTER": "Master",
+      "GRANDMASTER": "Grandmaster",
+      "CHALLENGER": "Challenger",
+      "lp": "{{lp}} LP",
+      "toNext": ", {{lp}} to",
+      "record": "Ranked Solo/Duo: {{wins}} wins, {{losses}} losses"
+    },
+    "chart": {
+      "title": "LP history",
+      "empty": "This fills up as your Solo/Duo rank changes.",
+      "label": "LP history of {{count}} points, from {{from}} to {{to}}",
+      "as": "as {{champion}}"
+    },
+    "stats": {
+      "title": "Your {{role}} stats",
+      "games_one": "Last game",
+      "games_other": "Last {{count}} games",
+      "compared": "{{games}}, against your {{count}} before them",
+      "uncompared": "{{games}}. A comparison needs 20 earlier games",
+      "better": "Better by {{amount}}, before {{previous}}",
+      "worse": "Worse by {{amount}}, before {{previous}}",
+      "same": "Same as before, {{previous}}",
+      "dragonShare": "Dragons taken",
+      "grubHeraldShare": "Voidgrubs and Herald taken",
+      "turretDamage": "Turret damage per game",
+      "visionPerMin": "Vision score per minute",
+      "controlWards": "Control wards per game",
+      "killParticipation": "Kill participation",
+      "deaths": "Deaths per game",
+      "wardsCleared": "Wards cleared per game",
+      "csPerMin": "CS per minute",
+      "damageShare": "Damage share",
+      "goldPerMin": "Gold per minute",
+      "emptyRole": "No {{role}} games stored yet."
+    },
+    "recent": {
+      "sync": {
+        "loading": "Loading games",
+        "retrying": "Could not load your games, retrying"
+      },
+      "wins_one": "{{count}} win",
+      "wins_other": "{{count}} wins",
+      "losses_one": "{{count}} loss",
+      "losses_other": "{{count}} losses",
+      "lp": "{{lp}} LP",
+      "average": {
+        "vision": "On average {{kda}} KDA and {{value}} vision.",
+        "killParticipation": "On average {{kda}} KDA and {{value}} kill participation.",
+        "csPerMin": "On average {{kda}} KDA and {{value}} CS per minute."
+      },
+      "row": "{{result}} as {{champion}}",
+      "duration": "{{duration}}, {{when}}",
+      "kda": "{{kda}} KDA",
+      "stat": {
+        "vision": "vision",
+        "killParticipation": "kill part.",
+        "csPerMin": "CS/min"
+      },
+      "vs": "vs",
+      "partner": "Your lane partner: {{champion}}",
+      "opponent": "Enemy laner: {{champion}}",
+      "unknown": "Not clear",
+      "lpLabel": "LP",
+      "noLp": "–",
+      "titleRole_one": "Last {{role}} game",
+      "titleRole_other": "Last {{count}} {{role}} games",
+      "titleRoleEmpty": "Last {{role}} games",
+      "emptyRole": "No {{role}} games stored yet."
+    },
+    "when": {
+      "now": "just now",
+      "minutes": "{{count}} min ago",
+      "hours": "{{count}} h ago",
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago"
+    },
+    "data": {
+      "title": "Data",
+      "patch": "Patch {{patch}}",
+      "patchUnknown": "Patch not known yet",
+      "refresh": "Refresh now",
+      "refreshing": "Refreshing",
+      "games_one": "{{formatted}} game",
+      "games_other": "{{formatted}} games",
+      "noGames": "Answering",
+      "notAsked": "Not asked yet",
+      "downloading": "Downloading",
+      "off": "Off in settings",
+      "standby": "standby",
+      "fallback": "A fallback: used only when the others cannot answer",
+      "down": "Its data was discarded as unreliable",
+      "lacks": {
+        "rank": "No {{tier}} data from this source",
+        "region": "No {{region}} data from this source",
+        "patch": "No data for that patch from this source"
+      },
+      "notUsed": "not used",
+      "warning": "Answering, with something to check",
+      "blocked": "It refused Pickwise. It is not asked again until you switch it on in settings"
+    },
+    "trends": {
+      "title": "{{role}} trends, {{patch}} against {{previous}}",
+      "titleEmpty": "Patch trends",
+      "rising": "Rising",
+      "falling": "Falling",
+      "now": "{{rate}}% win rate now",
+      "points": "points"
+    },
+    "champions": {
+      "title": "Your {{role}} champions",
+      "note": "From the games Pickwise has stored.",
+      "games_one": "{{count}} game",
+      "games_other": "{{count}} games",
+      "mastery": "mastery {{level}}",
+      "favorite": "favorite",
+      "emptyRole": "No {{role}} games stored yet."
+    },
+    "matchups": {
+      "title": "Your matchups",
+      "note": "From the games Pickwise has stored, at least 4 each.",
+      "best": "You win most against",
+      "worst": "You lose most against",
+      "won": "{{rate}}% won",
+      "record": "{{wins}}–{{losses}}",
+      "emptyRole": "No enemy faced 4 times yet as {{role}}."
+    },
+    "positions": {
+      "title": "Your positions",
+      "auto": "Auto"
+    }
+  },
+  "tier": {
+    "ALL": "All ranks",
+    "BRONZE": "Bronze",
+    "SILVER": "Silver",
+    "GOLD": "Gold",
+    "PLATINUM_PLUS": "Platinum+",
+    "EMERALD_PLUS": "Emerald+",
+    "DIAMOND_PLUS": "Diamond+",
+    "MASTER_PLUS": "Master+"
+  },
+  "region": {
+    "WORLD": "Global",
+    "EUW": "EUW",
+    "EUNE": "EUNE",
+    "NA": "NA",
+    "KR": "KR"
+  },
+  "role": {
+    "TOP": "Top",
+    "JUNGLE": "Jungle",
+    "MIDDLE": "Middle",
+    "BOTTOM": "Bottom",
+    "UTILITY": "Support"
+  },
+  "roleNoun": {
+    "TOP": "top laner",
+    "JUNGLE": "jungler",
+    "MIDDLE": "mid laner",
+    "BOTTOM": "ADC",
+    "UTILITY": "support"
+  },
+  "rolePlural": {
+    "TOP": "top laners",
+    "JUNGLE": "junglers",
+    "MIDDLE": "mid laners",
+    "BOTTOM": "ADCs",
+    "UTILITY": "supports"
+  },
+  "source": {
+    "blitz": "Blitz",
+    "lolalytics": "lolalytics",
+    "opgg": "OP.GG"
+  },
+  "shell": {
+    "newPatch": "Patch {{patch}} is out. Pickwise now uses its data.",
+    "closeNotice": "Close notice",
+    "update": {
+      "available": "Pickwise {{version}} is available.",
+      "downloading": "Downloading Pickwise {{version}}. It will restart by itself.",
+      "ready": "Restarting into Pickwise {{version}}.",
+      "failed": "Pickwise {{version}} could not be downloaded or installed.",
+      "install": "Download and update",
+      "retry": "Try again"
+    },
+    "steps": "Steps of a game",
+    "step": {
+      "home": "Home",
+      "picks": "Picks",
+      "build": "Build",
+      "game": "In game"
+    },
+    "paused": "live data paused",
+    "rowsPerList": "Rows per list",
+    "settings": "Settings",
+    "patch": "Patch {{patch}}",
+    "patchUnknown": "Patch not known yet",
+    "age": {
+      "loading": "loading data",
+      "none": "no data yet",
+      "justNow": "updated just now",
+      "minutes_one": "updated {{count}} min ago",
+      "minutes_other": "updated {{count}} min ago",
+      "hours_one": "updated {{count}} h ago",
+      "hours_other": "updated {{count}} h ago",
+      "days_one": "updated {{count}} day ago",
+      "days_other": "updated {{count}} days ago",
+      "staleTitle": "Over 24 hours without an update. It refreshes when champ select ends."
+    }
+  },
+  "filters": {
+    "tierTitle": "Rank",
+    "regionTitle": "Region",
+    "patchTitle": "Patch",
+    "tierAria": "Rank: {{value}}",
+    "regionAria": "Region: {{value}}",
+    "patchAria": "Patch: {{value}}",
+    "default": "default",
+    "current": "current"
+  },
+  "badge": {
+    "label": {
+      "hot": "hot",
+      "realCounter": "real counter",
+      "favorite": "favorite",
+      "penalized": "penalized",
+      "lowSample": "low sample"
+    },
+    "title": {
+      "hot": "Hot: win rate rising this patch",
+      "realCounter": "Real counter: wins this matchup more than it usually wins",
+      "favorite": "In your favorites",
+      "penalized": "Penalized in your lists",
+      "lowSample": "Few games: low sample"
+    },
+    "icon": {
+      "favorite": "⭐",
+      "penalized": "⬇"
+    }
+  },
+  "champSelect": {
+    "enemyTeam": "Enemy team",
+    "yourTeam": "Your team",
+    "bestPicks": "Best picks",
+    "you": "You",
+    "hovering": "hovering",
+    "notPicked": "{{role}}: not picked",
+    "roleGuessed": "{{role}}, guessed",
+    "roleManual": "{{role}}, set by you",
+    "yourDuo": "{{name}}, your {{role}}",
+    "changeRole": "{{name}}: {{how}}. Change role",
+    "changeRoleTitle": "{{how}}: click to change",
+    "plays": "{{name}} plays",
+    "backToGuess": "Back to the guess",
+    "countersVs": "Counters vs {{name}}",
+    "strongest": "Strongest {{roles}}",
+    "blindNote": "The enemy {{role}} has not picked yet, so this is the blind list.",
+    "sortBy": "Sort counters by",
+    "sort": {
+      "winRate": "Win rate",
+      "realCounter": "Real counter"
+    },
+    "duos": "Duos",
+    "duosWith": "Duos with {{name}}",
+    "duoWith": "Duo with",
+    "waitingDuo": "Waiting for your {{role}} to pick.",
+    "waitingEnemy": "Waiting for the enemy {{role}} to pick.",
+    "plus": "+",
+    "pairSummary": "Good against {{enemy}} and with {{duo}}",
+    "pairNeeds": "Needs the enemy {{enemy}} and your {{duo}}",
+    "bestTitle": "Best synergies",
+    "bestFew_one": "Only {{count}} champion is above 50% in both lists.",
+    "bestFew_other": "Only {{count}} champions are above 50% in both lists.",
+    "sortBlindBy": "Sort the blind list by",
+    "blindSort": {
+      "winRate": "Win rate",
+      "pickRate": "Pick rate"
+    }
+  },
+  "list": {
+    "games_one": "{{games}} game",
+    "games_other": "{{games}} games",
+    "winRateSub": "{{wr}}% win rate",
+    "score": "{{score}} score"
+  },
+  "tip": {
+    "vs": "{{wr}}% vs {{name}}",
+    "with": "{{wr}}% with {{name}}",
+    "fromMatchup": "= {{base}}% usual win rate {{delta}} from the matchup",
+    "fromDuo": "= {{base}}% usual win rate {{delta}} from the duo",
+    "sourceGamesFirst": "{{source}} {{games}} games",
+    "sourceGames": "{{source}} {{games}}",
+    "sourceSeparator": ", ",
+    "lowSample": "Few games: take it with care",
+    "blind": "{{wr}}% win rate as {{role}}",
+    "blindSource": "{{filters}}, {{games}} games",
+    "filterLabel": "{{tier}} {{region}}",
+    "scores": "scores {{score}}",
+    "scoreParts": "{{vs}} against {{enemy}} and {{with}} with {{duo}}, both measured from 50%."
+  },
+  "listMenu": {
+    "label": "Lists for {{name}}",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "penalize": "Penalize",
+    "unpenalize": "Stop penalizing",
+    "hide": "Hide from the lists",
+    "hideIcon": "⊘",
+    "alsoInSettings": "Also in Settings, Personal lists",
+    "toast": {
+      "hidden": "{{name}} is hidden from the lists",
+      "favorite": "{{name}} added to favorites",
+      "unfavorite": "{{name}} removed from favorites",
+      "penalized": "{{name}} marked as penalized",
+      "unpenalized": "{{name}} is no longer penalized"
+    }
+  },
+  "matchup": {
+    "title": "{{name}} vs {{vs}}",
+    "noEnemy": "Enemy {{role}} not picked yet",
+    "record": "Your record {{wins}}–{{losses}} in this matchup",
+    "noRecord": "You have not played this matchup",
+    "noteLabel": "Your note for {{title}}",
+    "notePlaceholder": "Add a note for this matchup",
+    "notePerMatchup": "Notes are per matchup",
+    "variants": "Build variants",
+    "variantStats": "{{wr}}% in {{games}} games"
+  },
+  "import": {
+    "runesButton": "Import runes",
+    "spellsButton": "Import spells",
+    "both": "Import runes and spells",
+    "runesOnly": "Runes only",
+    "spellsOnly": "Spells only",
+    "onLockIn": "Import the recommended variant when I lock in",
+    "onLockInTitle": "Imports the recommended variant as soon as you lock in",
+    "short": {
+      "both": "Runes and spells imported",
+      "runes": "Runes imported",
+      "spells": "Spells imported"
+    },
+    "status": {
+      "willWrite": "Writes the rune page “{{page}}” and your spells",
+      "importing": "Importing…",
+      "imported": {
+        "both": "✓ Imported runes and spells to “{{page}}”",
+        "runes": "✓ Imported runes to “{{page}}”",
+        "spells": "✓ Imported the spells"
+      },
+      "changed": "Changed since the import: import again",
+      "otherVariant": "“{{page}}” is in the client now",
+      "failed": "The import did not reach the League client. Check that it is open and try again."
+    }
+  },
+  "build": {
+    "matchupLabel": "Matchup",
+    "runesLabel": "Runes",
+    "answerLabel": "Spells and items",
+    "lockedIn": "{{role}} · locked in",
+    "gameStarts": "Game starts in <b>{{time}}</b>",
+    "loadingIntoGame": "Loading into game",
+    "enemy": "Enemy",
+    "yours": "Yours",
+    "withAdc": "with {{name}}",
+    "theirDamage": "Their damage",
+    "damageAria": "{{physical}}% physical, {{magic}}% magic, {{true}}% true damage",
+    "damage": {
+      "physical": "physical",
+      "magic": "magic",
+      "true": "true"
+    },
+    "threat": {
+      "hardCc": "Hard CC",
+      "healing": "Healing",
+      "crit": "Crit",
+      "dive": "Dive",
+      "poke": "Poke"
+    },
+    "variant": "Variant",
+    "runes": "Runes",
+    "recommended": "recommended",
+    "variantStats": "{{keystone}} · {{games}} games",
+    "why": {
+      "recommended": "Recommended:",
+      "winRate": "it has the best win rate",
+      "mostPlayed": "it is the most played",
+      "and": " and ",
+      "comma": ", ",
+      "end": "."
+    },
+    "focusLabel": "Build focus",
+    "focusMarks": "{{axis}}: {{marks}} of 3",
+    "focus": {
+      "physicalDamage": "Physical damage",
+      "magicDamage": "Magic damage",
+      "attackSpeed": "Attack speed",
+      "crit": "Crit",
+      "penetration": "Penetration",
+      "durability": "Durability",
+      "healShield": "Heal & shield",
+      "lifeSteal": "Life steal",
+      "abilityHaste": "Ability haste"
+    },
+    "variantOf": "{{champion}} {{variant}}",
+    "primary": "Primary ·",
+    "secondary": "Secondary ·",
+    "primaryPath": "Primary path",
+    "secondaryPath": "Secondary path",
+    "shards": "Shards",
+    "pct": "{{pct}}%",
+    "runeAria": "{{name}}, {{pct}}%",
+    "runeTip": "{{variant}}: taken in {{pct}}% of games",
+    "runeTipWr": ", ",
+    "runeTipWrValue": "{{wr}}% win rate",
+    "edited_one": "Edited: {{count}} change from the recommended {{variant}} page, for this game only",
+    "edited_other": "Edited: {{count}} changes from the recommended {{variant}} page, for this game only",
+    "reset": "Reset",
+    "legend": "The % is how often {{variant}} takes each rune. Click one to change it.",
+    "import": "Import",
+    "pageName": "Pickwise · {{champion}} {{variant}}",
+    "spells": "Summoner spells",
+    "spellPair": "{{a}} + {{b}}",
+    "ofGames": "{{pct}}% of games",
+    "keyD": "D",
+    "keyF": "F",
+    "flashOn": "Flash on",
+    "flashKey": "Flash key",
+    "core": "Core items",
+    "start": "Start",
+    "times": "×{{count}}",
+    "then": "›",
+    "situational": "Situational, by what you need",
+    "skillOrder": "Skill order",
+    "maxOrder": "max order · start {{start}}",
+    "skillGrid": "Skill per level: {{sequence}}",
+    "noSkills": "No skill order from the sources yet"
+  },
+  "settings": {
+    "title": "Settings",
+    "back": "Back",
+    "sectionsAria": "Settings sections",
+    "saved": "Changes apply as you make them.",
+    "intro": "Changes apply and are saved as you make them. The filters at the top change the same filters as this page.",
+    "section": {
+      "sources": "Sources",
+      "filters": "Filters",
+      "lists": "Personal lists",
+      "notes": "Notes",
+      "thresholds": "Thresholds",
+      "display": "Display",
+      "build": "Build",
+      "experimental": "Experimental",
+      "window": "Window",
+      "language": "Language",
+      "about": "About"
+    },
+    "sources": {
+      "lead": "Where the win rates come from. The order is the priority: the first source leads, the next ones step in when it fails.",
+      "combine": "Combine sources",
+      "combineOn": "On: the healthy sources are averaged, weighted by their games. A source far from the others is used only when the rest fail.",
+      "combineOff": "Off: only the first source is used. The others step in, in order, when it fails.",
+      "listTitle": "Sources, in priority order",
+      "move": "Move {{name}}: priority {{position}} of {{total}}. Use the arrow keys",
+      "use": "Use {{name}}",
+      "url": {
+        "blitz": "blitz.gg",
+        "lolalytics": "lolalytics.com",
+        "opgg": "OP.GG MCP"
+      },
+      "role": {
+        "lead": "combined, leads",
+        "combined": "combined",
+        "main": "main",
+        "fallback": "fallback",
+        "fallbackOnly": "fallback only",
+        "standby": "standby",
+        "noRank": "no data for this rank",
+        "noRegion": "no data for this region",
+        "noPatch": "no data for this patch",
+        "skipped": "skipped",
+        "off": "off"
+      },
+      "health": {
+        "ok": "Healthy",
+        "warning": "Warning",
+        "broken": "Broken",
+        "blocked": "Blocked",
+        "checking": "Checking"
+      },
+      "lastSuccess": "Last good data {{when}}",
+      "noSuccess": "No data yet",
+      "history": "Health over the last 30 days: {{good}} healthy, {{warning}} with a warning, {{broken}} broken",
+      "historyFrom": "30 days",
+      "historyTo": "today",
+      "games": "games, {{tier}}",
+      "noGames": "–",
+      "note": "Drag a source to change the order, or focus its handle and use the arrow keys. u.gg and dpm.lol are not offered: they block automated access.",
+      "ago": {
+        "justNow": "just now",
+        "minutes_one": "{{count}} min ago",
+        "minutes_other": "{{count}} min ago",
+        "hours_one": "{{count}} h ago",
+        "hours_other": "{{count}} h ago",
+        "days_one": "{{count}} day ago",
+        "days_other": "{{count}} days ago"
+      }
+    },
+    "filters": {
+      "lead": "What every list is calculated on. The same filters as at the top of the window.",
+      "rank": "Rank",
+      "follows": "Follows your rank, currently {{tier}}. It moves on its own when your rank changes, and never goes above Diamond+: Master+ is only chosen by hand.",
+      "fixed": "Fixed. Turn the switch on to follow your rank again.",
+      "followRank": "Follow my rank",
+      "region": "Region",
+      "regionDesc": "Global joins every region, so the numbers rest on more games. Pick one region to see how it plays there.",
+      "regionDefault": "{{name}} (default)",
+      "patch": "Patch",
+      "patchDesc": "The current patch moves on by itself. An older one stays until you change it or it is too old to choose.",
+      "patchCurrent": "Current, {{patch}}",
+      "patchUnknown": "Not known yet"
+    },
+    "lists": {
+      "lead": "Favorite and penalized are labels: they never change the order or the numbers. Hidden champions are left out of the lists.",
+      "search": "Add a champion to a list",
+      "searchAria": "Search a champion to add to a list",
+      "noMatch": "No champion matches “{{query}}”.",
+      "addFavorite": "Favorite",
+      "addPenalized": "Penalize",
+      "addHidden": "Hide",
+      "addAria": "{{action}} {{name}}",
+      "inList": {
+        "favorite": "In favorites",
+        "penalized": "Penalized",
+        "hidden": "Hidden"
+      },
+      "title": {
+        "favorite": "Favorites",
+        "penalized": "Penalized",
+        "hidden": "Hidden"
+      },
+      "desc": {
+        "favorite": "Marked with the favorite badge.",
+        "penalized": "Marked with the penalized badge.",
+        "hidden": "Not shown in the lists."
+      },
+      "empty": {
+        "favorite": "No favorites yet. Search a champion above to add one.",
+        "penalized": "Nobody is penalized.",
+        "hidden": "Nobody is hidden."
+      },
+      "remove": "Remove {{name}} from this list",
+      "showHidden": "Show hidden champions",
+      "showHiddenDesc": "Champions in your Hidden list show up in the lists again."
+    },
+    "notes": {
+      "lead": "Your notes per matchup. They show under the matchup in champ select; you can also edit them here.",
+      "search": "Find a champion or a word",
+      "searchAria": "Find a note",
+      "count_one": "{{count}} note",
+      "count_other": "{{count}} notes",
+      "filtered": "{{shown}} of {{total}}",
+      "noMatch": "No note matches. Try a champion name.",
+      "empty": "No notes yet. Write one under any matchup in champ select.",
+      "title": "{{me}} vs {{vs}}",
+      "anyTitle": "vs {{vs}}",
+      "youAs": "you as {{name}}",
+      "anyChampion": "any of your champions",
+      "noteFor": "Note for {{title}}",
+      "placeholder": "Empty notes are deleted",
+      "delete": "Delete the note for {{title}}"
+    },
+    "thresholds": {
+      "lead": "When a badge appears and which rows are listed.",
+      "hot": {
+        "title": "Hot from",
+        "desc": "A champion whose usual win rate this patch is at least this high gets the hot badge.",
+        "unit": "%",
+        "effect_one": "{{count}} support is hot this patch",
+        "effect_other": "{{count}} supports are hot this patch"
+      },
+      "real": {
+        "title": "Real counter from",
+        "desc": "A champion that does at least this many points better in the matchup than it usually does gets the real counter badge.",
+        "unit": " pts",
+        "effect_one": "{{count}} real counter against {{name}}",
+        "effect_other": "{{count}} real counters against {{name}}"
+      },
+      "share": {
+        "title": "Minimum share of games",
+        "desc": "A champion played in a smaller share of the games than this is left out of the lists. It works for every role.",
+        "unit": "%",
+        "effect_one": "{{count}} champion falls under it",
+        "effect_other": "{{count}} champions fall under it"
+      },
+      "plus": "+{{value}}",
+      "lower": "Lower {{name}}",
+      "raise": "Raise {{name}}",
+      "reset": "Reset to the defaults",
+      "defaults": "Defaults: hot from 52%, real counter from +2 points, minimum share 0.5%."
+    },
+    "display": {
+      "lead": "How the lists look in champ select.",
+      "badges": "Badges",
+      "words": "Words",
+      "wordsDesc": "Each badge as a coloured word",
+      "icons": "Icons",
+      "iconsDesc": "One small icon per badge, meaning on hover",
+      "wordsPreview": "hot · real counter",
+      "iconsPreview": "🔥🎯⭐",
+      "rows": "Rows per list",
+      "rowsDesc": "Between 3 and 25. The header of champ select has quick buttons for 6, 10 and 15.",
+      "sort": "Counters sorted by",
+      "winRate": "Win rate",
+      "winRateDesc": "The champion's win rate in this matchup",
+      "winRatePreview": "54.8%",
+      "realCounter": "Real counter",
+      "realCounterDesc": "How much better it does in this matchup than usual",
+      "realCounterPreview": "+2.9"
+    },
+    "build": {
+      "lead": "How summoner spells are imported.",
+      "flash": "Flash key",
+      "flashDesc": "Imported spell pairs put Flash on this key.",
+      "keyD": "D",
+      "keyF": "F"
+    },
+    "experimental": {
+      "lead": "Features still being tried. They start off; turn one on, play a few games with it, then keep it or turn it off.",
+      "lockIn": "Import on lock in",
+      "lockInDesc": "Imports the recommended variant as soon as you lock in."
+    },
+    "window": {
+      "size": "Interface size",
+      "sizeDesc": "Makes everything larger or smaller: text, icons and spacing. Ctrl and + or − change it from any view, Ctrl and 0 puts it back to 100%.",
+      "percent": "{{size}}%",
+      "display": "Monitor",
+      "displayDesc": "Where the window opens. Moving the window by hand is remembered too.",
+      "displayName": "{{name}} · {{width}} × {{height}}",
+      "displayPrimary": "{{name}} · {{width}} × {{height}} · main"
+    },
+    "language": {
+      "label": "Language",
+      "desc": "English for now. The interface is ready for more languages.",
+      "english": "English"
+    },
+    "about": {
+      "version": "Pickwise {{version}}",
+      "name": "Pickwise",
+      "licence": "Free and open source, under the MIT licence.",
+      "source": "Source code",
+      "data": "Where the data comes from",
+      "dataDesc": "Statistics from Blitz, lolalytics and OP.GG, requested from this PC. Your rank, mastery and games from the League client. New versions of Pickwise from GitHub. Nothing is sent anywhere else.",
+      "legal": "Pickwise isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc."
+    },
+    "loading": "Loading"
+  },
+  "health": {
+    "check": {
+      "format": "Format",
+      "consistency": "Consistency",
+      "agreement": "Agreement",
+      "freshness": "Freshness"
+    },
+    "state": {
+      "good": "good",
+      "warning": "warning",
+      "broken": "broken",
+      "unchecked": "not checked"
+    },
+    "query": {
+      "tierList": "tier list",
+      "matchups": "matchups",
+      "synergies": "synergies",
+      "roleRates": "role rates",
+      "builds": "builds",
+      "itemStats": "item stats"
+    },
+    "good": {
+      "format_one": "Answers read as expected in {{count}} kind of query, checked {{when}}.",
+      "format_other": "Answers read as expected in {{count}} kinds of query, checked {{when}}.",
+      "consistency_one": "Rows and win rates within limits in {{count}} kind of query, checked {{when}}.",
+      "consistency_other": "Rows and win rates within limits in {{count}} kinds of query, checked {{when}}.",
+      "agreement": "Agreement {{value}} with {{main}} ({{query}}).",
+      "freshness": "No outdated patch in the answers, checked {{when}}."
+    },
+    "code": {
+      "invalidResponse": "The {{query}} answer could not be read.",
+      "fingerprintChanged": "The {{query}} answer changed shape and could not be read.",
+      "tooFewRows_one": "Only {{count}} row in the {{query}} answer, it needs {{min}}.",
+      "tooFewRows_other": "Only {{count}} rows in the {{query}} answer, it needs {{min}}.",
+      "calibrationOutOfRange": "The win rates of the {{query}} answer are off by {{calibration}} points, more than expected.",
+      "winRateOutOfRange_one": "{{count}} win rate in the {{query}} answer is out of the believable range.",
+      "winRateOutOfRange_other": "{{count}} win rates in the {{query}} answer are out of the believable range.",
+      "lowCorrelation": "Agreement {{value}} with {{main}} ({{query}}), lower than expected.",
+      "oldPatch": "Data from {{patch}}, the current patch is {{current}} ({{query}})."
+    },
+    "general": {
+      "warning": "Something looks off in the {{query}} answer.",
+      "broken": "The {{query}} answer failed this check."
+    },
+    "unchecked": {
+      "none": "Not checked yet.",
+      "main": "Not checked: this is the source the others are compared with.",
+      "agreement": "Not checked: it takes at least 5 champions in common with {{main}}."
+    },
+    "failure": {
+      "timeout": "Last {{query}} request, {{when}}: no answer in time.",
+      "refused": "Last {{query}} request, {{when}}: the source refused it.",
+      "requestFailed": "Last {{query}} request, {{when}}: it failed.",
+      "other": "Last {{query}} request, {{when}}: no usable answer."
+    },
+    "blocked": "Pickwise has stopped asking this source. Switch it off and on to try again.",
+    "days": {
+      "none": "No problems in the last 30 days.",
+      "some_one": "{{count}} of the last 30 days had a problem, {{when}}.",
+      "some_other": "{{count}} of the last 30 days had problems, the last one {{when}}.",
+      "today": "today",
+      "yesterday": "yesterday",
+      "ago_one": "{{count}} day ago",
+      "ago_other": "{{count}} days ago"
+    },
+    "games": "{{games}} games",
+    "off": "Off"
+  },
+  "supportItem": {
+    "title": "Support item",
+    "share": "{{share}}% take it",
+    "shareTip": "Share among the five upgrades, in this champion's games",
+    "state": {
+      "bought": "bought",
+      "next": "next"
+    },
+    "aim": {
+      "survive": "To go in and survive.",
+      "protect": "To protect an ally.",
+      "poke": "To add poke damage.",
+      "chase": "To engage and chase together.",
+      "focus": "To take down one target."
+    },
+    "effect": {
+      "survive": "You take less damage for 2 s when hit, then slow enemies around you.",
+      "protect": "Your heals and shields cut the next hit they take and add damage to their next attack.",
+      "poke": "Your abilities explode on champions for extra magic damage.",
+      "chase": "Slowing or immobilizing heals and speeds up you and an ally nearby.",
+      "focus": "Your attack after an ability makes a champion take more damage for 4 s."
+    }
+  },
+  "itemUse": {
+    "title": "By what you need",
+    "sub": "· the same every game",
+    "armor": "Against AD",
+    "magicResist": "Against AP",
+    "crowdControl": "Against CC",
+    "antiHeal": "Anti-heal",
+    "healShield": "Heal & shield",
+    "penetration": "Penetration",
+    "health": "Health",
+    "damage": "Damage",
+    "cost": "{{gold}} gold",
+    "impact": "Win rate impact {{impact}}%, {{games}} games",
+    "percent": "{{value}}%",
+    "owned": "bought"
+  },
+  "inGame": {
+    "loadingPhase": "Loading screen",
+    "pausedPhase": "In game, live data paused",
+    "planLabel": "In general",
+    "gameLabel": "This game",
+    "boardLabel": "Gold and objectives",
+    "general": "In general",
+    "builds": "Builds",
+    "context": "{{champion}} {{role}}, {{tier}} {{region}}",
+    "lost": "No answer from the game since {{time}}. This is that moment.",
+    "noBuilds": "No builds from the sources for this champion",
+    "rec": "rec.",
+    "fitsTag": "fits",
+    "focusTitle": "What the build gives",
+    "focusTip": "Computed from its items' stats in Data Dragon.",
+    "lengths": "Win rate by game length",
+    "length": {
+      "short": "Under 25 min",
+      "mid": "25 to 35",
+      "long": "Over 35"
+    },
+    "peak": {
+      "late": "Scales into late game",
+      "early": "Strong early, falls off",
+      "steady": "Steady all game"
+    },
+    "start": "Start",
+    "core": "Core",
+    "slot": "{{slot}}th item",
+    "state": {
+      "bought": "bought",
+      "next": "next"
+    },
+    "progress": "{{bought}} of {{total}} bought · <b>{{gold}}</b> gold to finish",
+    "offPath": "off this path: {{items}}",
+    "startsWith": "Starts with {{list}}.",
+    "inBuild": "In this build",
+    "inBuildNext": "In this build · next",
+    "boughtOption": "Bought",
+    "thisGame": "this game",
+    "use": {
+      "heal": "Against healing",
+      "burst": "Against burst",
+      "dive": "Against dive",
+      "cc": "Against crowd control",
+      "carry": "With an auto-attack carry",
+      "engage": "To engage or run",
+      "damage": "For more damage"
+    },
+    "skills": "Skill order",
+    "skillGrid": "Skill per level: {{sequence}}",
+    "buyNext": "Buy next",
+    "startingItems": "Starting items",
+    "startingGold": "gold, all you start with",
+    "gold": "gold",
+    "impact": "win rate impact",
+    "nothingNext": "Your build is complete",
+    "yourAdc": "your ADC",
+    "tag": {
+      "start": "Starting item",
+      "quest": "Quest done",
+      "choice": "Your choice",
+      "build": "Next in your build",
+      "heal": "Anti-heal",
+      "burst": "Shield",
+      "dive": "Protect {{partner}}",
+      "cc": "Cleanse",
+      "carry": "Boost {{partner}}",
+      "engage": "Engage",
+      "damage": "Damage"
+    },
+    "effect": {
+      "start": "Starts the support quest",
+      "quest": "<b>Free</b>: your support item's upgrade",
+      "choice": "Not in your build: you picked it",
+      "build": "Next in your build path",
+      "heal": "Cuts their healing by <b>40%</b>",
+      "burst": "A shield for the <b>whole team</b> in fights",
+      "dive": "Takes part of the <b>damage {{partner}} gets</b>",
+      "cc": "Removes <b>crowd control</b> from an ally",
+      "carry": "<b>Attack speed and damage</b> for {{partner}}",
+      "engage": "<b>Speeds up</b> your team",
+      "damage": "Marks enemies for <b>extra damage</b>"
+    },
+    "line": {
+      "heal": "Heals a lot",
+      "burst": "Can burst you down",
+      "dive": "Jumps on your back line",
+      "cc": "Has hard crowd control",
+      "carry": "Attacks all game"
+    },
+    "inItems": "in items, {{rank}}",
+    "rank": {
+      "1": "1st",
+      "2": "2nd",
+      "3": "3rd",
+      "4": "4th",
+      "5": "5th"
+    },
+    "unit": {
+      "assists": "assists",
+      "kills": "kills"
+    },
+    "ward": "<b>No Control Ward</b> in your inventory. Buy one too, {{gold}} gold.",
+    "fitsTitle": "Fits this game",
+    "fitsSub": "· from their champions and items",
+    "fitsBetter": "{{name}} fits better",
+    "fitsHas": "It has {{items}}; yours has {{own}}.",
+    "none": "none",
+    "follow": "Follow it",
+    "fitsAlready": "Your build, <b>{{name}}</b>, already has {{matched}} of the {{total}} items this game asks for.",
+    "orFollow": "Or follow your build: {{name}}",
+    "orFollowSub": "The next item of {{build}}, no swap",
+    "tipImpact": "Impact {{impact}}: win rate after buying it minus before, {{tier}} {{region}}.",
+    "tipGames": "Item stats from {{games}} {{champion}} games.",
+    "lanes": "Gold by lane",
+    "lanesSub": "items, you minus them",
+    "tipLane": "<b>{{mine}}</b> ≈ {{mineGold}} vs <b>{{theirs}}</b> ≈ {{theirGold}} in items",
+    "tipLaneText": "An estimate from item prices: the game does not share anyone else's gold.",
+    "chart": "Gold difference",
+    "chartEmpty": "The chart starts with the first minute.",
+    "chartAria": "Team gold difference over time, now {{difference}}",
+    "tipChart": "Item gold difference over time",
+    "tipChartText": "Estimated from both teams' items. The marks below are objectives and towers: green for you, red for them.",
+    "mark": {
+      "dragon": "Dragon",
+      "elder": "Elder",
+      "baron": "Baron",
+      "herald": "Herald",
+      "grubs": "Voidgrubs",
+      "turret": "Turret",
+      "inhibitor": "Inhibitor"
+    },
+    "ours": "yours",
+    "theirs": "theirs",
+    "objectives": "Next objectives",
+    "objective": {
+      "dragon": "Dragon",
+      "elder": "Elder Dragon",
+      "baron": "Baron Nashor",
+      "herald": "Rift Herald"
+    },
+    "firstSpawn": "First spawn",
+    "souls": "Soul race {{ours}} – {{theirs}} for you",
+    "takenUs": "Taken by you at {{time}}",
+    "takenThem": "Taken by them at {{time}}",
+    "up": "up",
+    "alive": "alive now",
+    "at": "at {{time}}"
+  }
+}

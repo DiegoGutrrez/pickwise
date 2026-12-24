@@ -1,0 +1,725 @@
+/* The idle view (D-042), Quiet style: ported from prototype/idle.html. Space separates, no boxes. */
+.idle {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 20px;
+  padding: 18px;
+  min-height: 0;
+}
+.idle-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px 12px 0;
+  border-radius: 18px;
+}
+.idle-you {
+  overflow-x: hidden;
+}
+.idle-data {
+  display: block;
+  overflow-y: auto;
+  background: rgb(255 255 255 / 0.055);
+  padding: 12px 16px 16px;
+}
+.idle h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+.idle h2 .pos {
+  color: var(--color-muted);
+}
+.idle h3 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 10px 0 4px 8px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+.idle h3.up {
+  color: var(--color-up);
+}
+.idle h3.down {
+  color: var(--color-down);
+}
+.idle p {
+  margin: 0;
+}
+.idle-hi,
+.idle-arrow {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.idle-arrow {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.2;
+}
+.idle-empty,
+.idle-hint {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+.idle-hint {
+  margin-bottom: 4px !important;
+}
+.idle-blk {
+  padding: 0 8px;
+}
+.idle-blk + .idle-blk {
+  margin-top: clamp(24px, 4.2vh, 44px);
+}
+.idle-hrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+}
+.idle-sum {
+  font-size: 14px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.idle-sum b {
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+/* Games being read from the client */
+.idle-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 10px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+.idle-sync:empty {
+  display: none;
+}
+.idle-sync i {
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: idle-spin 0.8s linear infinite;
+}
+.idle-sync.retrying {
+  color: var(--color-warn);
+}
+/* Waiting for the next attempt: a still dot, so it does not look like a download. */
+.idle-sync.retrying i {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  background: currentColor;
+  animation: none;
+}
+@keyframes idle-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Chart and rank */
+.idle-standing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px clamp(336px, 20vw, 390px);
+  gap: 12px 28px;
+  align-items: start;
+}
+.idle-standing.alone {
+  grid-template-columns: minmax(0, 1fr) clamp(336px, 20vw, 390px);
+}
+.idle-chart {
+  height: 110px;
+}
+.idle-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.idle-chart text {
+  fill: var(--color-muted);
+  font-size: 12px;
+}
+.idle-chart .grid {
+  stroke: rgb(255 255 255 / 0.07);
+}
+.idle-chart .line {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-opacity: 0.8;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.idle-chart .area {
+  fill: rgb(236 238 241 / 0.04);
+}
+.idle-chart .now {
+  fill: var(--color-up);
+  stroke: var(--color-bg);
+  stroke-width: 2;
+}
+.idle-chart .hx {
+  stroke: rgb(255 255 255 / 0.25);
+}
+.idle-chart .hd {
+  fill: var(--color-text);
+  stroke: var(--color-bg);
+  stroke-width: 2;
+}
+.idle-chart .hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+.idle-rankhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.idle-emblem {
+  display: block;
+  width: 76px;
+  aspect-ratio: 320 / 195;
+  object-fit: contain;
+  object-view-box: inset(36% 37.5% 37% 37.5%);
+  flex: none;
+  margin-left: -6px;
+}
+.idle-rank {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.idle-tier {
+  font-size: 30px;
+  font-weight: 300;
+  line-height: 1;
+}
+.idle-lp {
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--color-muted);
+}
+.idle-lp b {
+  font-weight: 500;
+  color: var(--color-text);
+}
+.idle-crest {
+  display: inline;
+  width: 16px;
+  height: 16px;
+  margin: 0 2px 0 4px;
+  vertical-align: -3px;
+}
+.idle-lpbar {
+  margin-top: 12px;
+  height: 6px;
+  max-width: 420px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--color-soft);
+}
+.idle-lpbar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--color-up);
+  opacity: 0.75;
+}
+.idle-record {
+  margin-top: 10px !important;
+  font-size: 14px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.idle-record .wr {
+  font-size: 14px;
+}
+
+/* My positions */
+.idle-poscards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.idle-poscard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 11px 2px 9px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.05);
+  color: var(--color-muted);
+  line-height: 1.2;
+  cursor: pointer;
+}
+.idle-poscard:hover {
+  border-color: rgb(185 196 255 / 0.55);
+  background: rgb(255 255 255 / 0.09);
+}
+.idle-poscard[aria-pressed='true'] {
+  background: rgb(255 255 255 / 0.1);
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+.idle-poscard .pos {
+  width: 24px;
+  height: 24px;
+}
+.idle-poscard b {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+.idle-poscard .wr {
+  font-size: 17px;
+}
+.idle-poscard .wr.none {
+  color: var(--color-muted);
+}
+.idle-poscard .games {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.idle-poscard .auto {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--color-bg);
+  color: var(--color-accent);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+
+/* Stats */
+.idle-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Figure, label and comparison: rows the five stats share, so they line up whatever wraps. */
+  grid-template-rows: repeat(3, auto);
+  gap: 2px 24px;
+}
+.idle-stat {
+  display: grid;
+  grid-row: span 3;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  align-items: start;
+  column-gap: 12px;
+  min-width: 0;
+}
+.idle-stat .ico {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 11px;
+  background: rgb(0 0 0 / 0.35);
+}
+.idle-stat .ico img {
+  width: 28px;
+  height: 28px;
+}
+.idle-stat .ico .cs {
+  width: 26px;
+  height: 28px;
+  background-repeat: no-repeat;
+  background-size: 26px 56px;
+}
+.idle-stat .v {
+  font-size: 26px;
+  font-weight: 300;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.idle-stat .k {
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--color-muted);
+}
+.idle-stat .c {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Recent games */
+.idle-recent {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+}
+.idle-recent > .idle-hrow,
+.idle-recent > .idle-empty {
+  padding: 0 8px;
+}
+.idle-games {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 16px;
+}
+.idle-game {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    40px 47px minmax(100px, 1.3fr) minmax(84px, 1fr) minmax(84px, 1fr) minmax(44px, 0.7fr)
+    auto 52px;
+  align-items: center;
+  column-gap: 18px;
+  flex: none;
+  padding: 7px 10px 7px 18px;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.idle-game:hover {
+  background: var(--color-hover);
+}
+.idle-game::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--color-up);
+}
+.idle-game.l::before {
+  background: var(--color-down);
+}
+.idle-game > .gi,
+.idle-game > .ph {
+  width: 40px;
+  height: 40px;
+}
+.idle-game.l > .gi {
+  opacity: 0.6;
+}
+.idle-setup {
+  display: grid;
+  grid-template-columns: 26px 18px;
+  grid-template-rows: 18px 18px;
+  align-items: center;
+  gap: 3px;
+}
+.idle-setup .idle-ks {
+  grid-row: span 2;
+  width: 26px;
+  height: 26px;
+  background-color: rgb(0 0 0 / 0.35);
+}
+.idle-setup .idle-spell {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+}
+.idle-game .idle-cell {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  line-height: 1.15;
+}
+.idle-game .idle-cell .v {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.idle-game .idle-cell .k {
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--color-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.idle-game .res {
+  font-weight: 500;
+}
+.idle-game .idle-lane {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+.idle-game .idle-lane .gi,
+.idle-game .idle-lane .ph {
+  width: 26px;
+  height: 26px;
+}
+.idle-game .idle-items {
+  display: flex;
+  gap: 3px;
+}
+.idle-game .idle-items img,
+.idle-game .idle-items i {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+.idle-game .idle-items i {
+  background: var(--color-soft);
+}
+.idle-game .lpd .v {
+  font-size: 18px;
+}
+.idle-game .lpd .v.none {
+  color: var(--color-muted);
+}
+
+/* Data column */
+.idle-dhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.idle-dhead .patch {
+  font-size: 26px;
+  font-weight: 300;
+  line-height: 1.1;
+}
+.idle-srcs {
+  display: grid;
+  gap: 2px;
+  margin-top: 18px;
+}
+.idle-src {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 8px;
+  border-radius: 12px;
+}
+.idle-src b {
+  display: block;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.idle-src span span,
+.idle-src .r span {
+  display: block;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+.idle-src .r span.warn {
+  color: var(--color-warn);
+}
+.idle-src .bad {
+  color: var(--color-down);
+}
+.idle-src .r {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.idle-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-up);
+}
+.idle-dot.off {
+  background: var(--color-muted);
+}
+.idle-dot.wait {
+  background: var(--color-warn);
+}
+.idle-dot.bad {
+  background: var(--color-down);
+}
+.idle-sk {
+  display: block;
+  width: 64px;
+  height: 10px;
+}
+.idle-section,
+.idle-data > .idle-duo {
+  margin-top: clamp(24px, 4.2vh, 44px);
+}
+.idle-duo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 20px 28px;
+  align-items: start;
+}
+.idle-duo.tight {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.idle-duo.tight h3 {
+  margin-top: 0;
+}
+.idle-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 5px 8px;
+  border-radius: 12px;
+}
+.idle-row:hover {
+  background: var(--color-hover);
+}
+.idle-row .gi,
+.idle-row .ph {
+  width: 40px;
+  height: 40px;
+}
+.idle-row .wr {
+  font-size: 20px;
+}
+.idle-row .meta,
+.idle-row .sub {
+  font-size: 14px;
+}
+
+@media (max-width: 1500px) {
+  .idle-game {
+    grid-template-columns:
+      40px 47px minmax(96px, 1.3fr) minmax(80px, 1fr) minmax(80px, 1fr) auto
+      48px;
+    column-gap: 14px;
+  }
+  .idle-game .vis {
+    display: none;
+  }
+  .idle-game .idle-items img,
+  .idle-game .idle-items i {
+    width: 22px;
+    height: 22px;
+  }
+}
+/* Too narrow for the positions beside the rank: a low row of their own under it. */
+@media (max-width: 1599px) {
+  .idle-standing {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 14px 24px;
+  }
+  .idle-standing.alone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .idle-positions {
+    grid-column: 1 / -1;
+  }
+  .idle-positions h2 {
+    display: none;
+  }
+  .idle-poscard {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto;
+    justify-content: center;
+    align-items: center;
+    column-gap: 8px;
+    padding: 8px 4px 5px;
+  }
+  .idle-poscard .pos {
+    grid-row: span 2;
+    width: 20px;
+    height: 20px;
+  }
+  .idle-poscard b {
+    margin: 0;
+    justify-self: start;
+  }
+  .idle-poscard .wr {
+    justify-self: start;
+    font-size: 14px;
+  }
+  .idle-poscard .games {
+    display: none;
+  }
+}
+@media (max-width: 1300px) {
+  .idle-stats {
+    column-gap: 14px;
+  }
+  .idle-stat {
+    column-gap: 8px;
+  }
+  .idle-stat .v {
+    font-size: 22px;
+  }
+  .idle-game {
+    column-gap: 12px;
+  }
+  .idle-game .idle-items img,
+  .idle-game .idle-items i {
+    width: 20px;
+    height: 20px;
+  }
+}
+@media (max-width: 1150px) {
+  .idle-game {
+    grid-template-columns: 40px 47px minmax(96px, 1.3fr) minmax(80px, 1fr) minmax(80px, 1fr) 48px;
+  }
+  .idle-game .idle-items {
+    display: none;
+  }
+}
+@media (max-height: 800px) {
+  .idle-blk + .idle-blk {
+    margin-top: 20px;
+  }
+  .idle-you {
+    overflow-y: auto;
+  }
+  .idle-you > * {
+    flex: none;
+  }
+  .idle-games {
+    overflow: visible;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idle-sync i {
+    animation: none;
+  }
+}

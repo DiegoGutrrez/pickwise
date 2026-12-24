@@ -1,0 +1,116 @@
+/* Source health (WP-14): the header popover and the open row of the source list. */
+.hp {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+.hp-names {
+  border: 0;
+  border-radius: 6px;
+  padding: 0;
+  background: transparent;
+}
+.hp-pop {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 22;
+  display: grid;
+  grid-template-columns: auto auto auto auto auto;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-pop);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* Covers the gap, so that the pointer can reach the popover. */
+.hp-pop::before {
+  content: '';
+  position: absolute;
+  inset: -8px 0 100%;
+}
+.hp-pop[hidden] {
+  display: none;
+}
+.hp-row {
+  display: contents;
+}
+.hp-row b {
+  font-weight: 500;
+}
+.hp-num {
+  color: var(--color-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+button.st-sname {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.st-sname b::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border: solid var(--color-muted);
+  border-width: 0 1.3px 1.3px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.st-src.open button.st-sname b::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+.st-src.open .st-src-main {
+  background: var(--color-hover);
+}
+.hd {
+  display: grid;
+  gap: 12px;
+  padding: 10px 14px 16px 74px;
+}
+.hd-checks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  list-style: none;
+}
+.hd-checks b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.hd-checks p,
+.hd-days,
+.hd-note {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+.hd-checks p {
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.hd-note {
+  color: var(--color-warn);
+}
+.hd-note.bad {
+  color: var(--color-down);
+}
+@media (max-width: 1350px) {
+  .hd {
+    padding-left: 60px;
+  }
+  .hd-checks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,0 +1,41 @@
+# electron-builder (architecture.md section 2): NSIS installer for Windows x64.
+appId: io.github.diegogutrrez.pickwise
+productName: Pickwise
+copyright: Copyright © 2026 Diego Gutiérrez
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+  # Only the main process requires packages at run time (electron-log, ws, zod). These are bundled into
+  # out/renderer by Vite, so their copies in node_modules would be dead weight.
+  - '!**/node_modules/{@fontsource-variable,html-parse-stringify,i18next,react,react-dom,react-i18next,scheduler,use-sync-external-store,void-elements,zustand}{,/**}'
+  # TypeScript and style sources that come inside the packages (zod ships its own).
+  - '!**/node_modules/**/*.{ts,cts,mts,scss,md}'
+  - '!**/node_modules/zod/src{,/**}'
+asar: true
+# SQLite is Node's built-in `node:sqlite` (D-059): no native module to rebuild or unpack.
+npmRebuild: false
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+# Where the installed app looks for new versions (D-136): `latest.yml` in the latest GitHub release.
+publish:
+  provider: github
+  owner: DiegoGutrrez
+  repo: pickwise
+nsis:
+  # No spaces: GitHub renames files that have them, and `latest.yml` would point to nothing.
+  artifactName: Pickwise-Setup-${version}.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Pickwise
+  deleteAppDataOnUninstall: false

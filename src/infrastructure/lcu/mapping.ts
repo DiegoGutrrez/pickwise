@@ -16,6 +16,7 @@ import type {
   Phase,
   Rank,
   RankedTier,
+  Ranks,
   Role,
   RunePageInfo,
   RuneSelection,
@@ -24,6 +25,7 @@ import { LcuFormatError } from './errors';
 import {
   type ChampSelectSession,
   type GameDetailJson,
+  type RankedEntryJson,
   champSelectSessionSchema,
   gameDetailSchema,
   lobbySchema,
@@ -213,10 +215,13 @@ const RANKED_TIERS: readonly RankedTier[] = [
 ];
 const DIVISIONS: readonly Division[] = ['I', 'II', 'III', 'IV'];
 
-/** Ranked Solo/Duo (`RANKED_SOLO_5x5`). No entry, or a tier the client does not name, is unranked. */
-export function mapRank(raw: unknown): Rank {
-  const stats = parseLcu('ranked stats', rankedStatsSchema, raw);
-  const entry = stats.queueMap['RANKED_SOLO_5x5'];
+/** Ranked Solo/Duo and Flex. No entry, or a tier the client does not name, is unranked. */
+export function mapRanks(raw: unknown): Ranks {
+  const { queueMap } = parseLcu('ranked stats', rankedStatsSchema, raw);
+  return { solo: mapRank(queueMap['RANKED_SOLO_5x5']), flex: mapRank(queueMap['RANKED_FLEX_SR']) };
+}
+
+function mapRank(entry: RankedEntryJson | undefined): Rank {
   const tier = RANKED_TIERS.find((t) => t === entry?.tier.toUpperCase());
   if (!entry || !tier) {
     return { tier: 'UNRANKED', division: null, lp: 0, wins: entry?.wins ?? 0, losses: entry?.losses ?? 0 };

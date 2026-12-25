@@ -10,7 +10,12 @@ const playerSchema = z.object({
   team: z.enum(['ORDER', 'CHAOS']),
   position: z.string().catch(''),
   level: z.number(),
-  scores: z.object({ kills: z.number(), deaths: z.number(), assists: z.number() }),
+  scores: z.object({
+    kills: z.number(),
+    deaths: z.number(),
+    assists: z.number(),
+    creepScore: z.number().optional(),
+  }),
   items: z.array(z.object({ itemID: z.number().int(), count: z.number().int().catch(1) })),
   respawnTimer: z.number().catch(0),
   riotId: z.string().optional(),

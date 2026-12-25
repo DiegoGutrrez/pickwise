@@ -2,14 +2,7 @@
  * The in-game view model (in-game-design.md) from the session: the build against what I carry, what this
  * game asks for, and the board.
  */
-import {
-  gameNeeds,
-  HAS_WOUNDS,
-  itemUse,
-  situationalOptions,
-  type Need,
-  type SituationalOption,
-} from '../../domain/advice';
+import { isCompelling, type Need, type NeedKind } from '../../domain/advice';
 import { recommendedCore, recommendedVariant } from '../../domain/builds';
 import { buildFocus, buildItems } from '../../domain/focus';
 import {
@@ -18,14 +11,17 @@ import {
   hasItem,
   itemsGold,
   laneGold,
+  myPartner,
   myPlayer,
   nextObjectives,
-  withMyBoots,
 } from '../../domain/in-game';
+import { HAS_WOUNDS } from '../../domain/item-effects';
 import { itemGroups } from '../../domain/item-groups';
 import type { LiveGame, LivePlayer } from '../../domain/live';
 import { SUPPORT_ITEM_IDS } from '../../domain/personal';
+import { answersOf, type Situational } from '../../domain/situational';
 import { QUEST_DONE, startingSet, SUPPORT_UPGRADES, supportUpgrades } from '../../domain/support-item';
+import { magicShare } from '../../domain/threat';
 import type { BuildVariant, ItemId, ItemInfo } from '../../domain/types';
 import type {
   EvidenceView,
@@ -41,10 +37,6 @@ import { groupsView, upgradeView } from './build-view';
 import { winRate } from './champ-select-view';
 
 const CONTROL_WARD: ItemId = 2055;
-/** An item my champion's players buy at least this often counts as one they buy. */
-const BOUGHT_SHARE = 0.01;
-/** A finished item from this price counts as a legendary. */
-const LEGENDARY_GOLD = 1600;
 /** The game time until which missing the starting items still means "buy them". */
 const START_UNTIL_S = 90;
 
@@ -56,52 +48,45 @@ interface Context {
   game: LiveGame | null;
   me: LivePlayer | null;
   owned: ReadonlySet<ItemId>;
-  needs: Need[];
+  needs: readonly Need[];
 }
 
 export function presentInGame(session: InGameSession, items: Items): InGameView {
   const game = session.game;
   const me = game && myPlayer(game);
-  const partner =
-    game && me
-      ? (game.players.find((p) => p.team === me.team && !p.isMe && p.role === partnerRole(me)) ?? null)
-      : null;
   const context: Context = {
     session,
     items,
     game,
     me,
     owned: new Set(me?.items.map((item) => item.itemId)),
-    needs:
-      game && me
-        ? gameNeeds(
-            game.players.filter((p) => p.team !== me.team),
-            partner,
-          )
-        : [],
+    needs: game && me ? session.needs : [],
   };
   const builds = session.builds ?? [];
   const selected = session.selected;
-  const options = selected ? situationalFor(context, selected) : [];
+  const asks = selected && session.ask(selected);
   const recommended = recommendedVariant(builds);
   return {
     gameTimeS: game?.gameTimeS ?? null,
     paused: session.paused,
     championId: session.championId,
+    scope: session.buildFilters && {
+      role: session.role,
+      tier: session.buildFilters.tier,
+      region: session.buildFilters.region,
+    },
     loading: session.loading,
     builds: builds.map((build) =>
-      buildView(build, recommended, items, game && me ? situationalFor(context, build) : []),
+      buildView(build, recommended, items, itemsForGame(build, session.ask(build))),
     ),
     selectedBuildKey: selected?.key ?? null,
-    plan: selected ? planView(context, selected, options) : null,
+    plan: selected && asks ? planView(context, selected, asks) : null,
     skills: selected ? skillsView(context, selected) : null,
-    advice: game && me ? adviceView(context, builds, selected, options) : null,
+    advice: game && me ? adviceView(context, builds, selected, asks) : null,
     itemGroups: selected ? groupsOf(context, selected) : [],
     board: game ? boardView(context, game) : loadingBoard(),
   };
 }
-
-const partnerRole = (me: LivePlayer) => (me.role === 'BOTTOM' ? 'UTILITY' : 'BOTTOM');
 
 /** On the loading screen only the first spawns are known. */
 const loadingBoard = (): InGameBoardView => ({
@@ -117,16 +102,15 @@ const loadingBoard = (): InGameBoardView => ({
   })),
 });
 
-const has = (build: BuildVariant, options: readonly SituationalOption[]) => {
-  const own = new Set(buildItems(build));
-  return options.map((o) => o.itemId).filter((id) => own.has(id));
-};
+/** The items of a build that answer what this game asks for. */
+const itemsForGame = (build: BuildVariant, asks: Situational | null) =>
+  asks ? answersOf(buildItems(build), asks.options, asks) : [];
 
 function buildView(
   build: BuildVariant,
   recommended: BuildVariant | null,
   items: Items,
-  options: readonly SituationalOption[],
+  forGame: readonly ItemId[],
 ): InGameBuildView {
   const core = recommendedCore(build.core, build.games)?.items ?? [];
   const lengths = build.byGameLength;
@@ -140,7 +124,7 @@ function buildView(
     games: build.games,
     pickRate: build.pickRate ?? null,
     recommended: build.key === recommended?.key,
-    fits: has(build, options).length > 0,
+    fits: forGame.length > 0,
     focus: buildFocus(build, items),
     byGameLength: lengths && {
       short: length(lengths.under25),
@@ -150,29 +134,14 @@ function buildView(
   };
 }
 
-/** What I need to finish: the build's items, with my own boots. */
-const myItems = ({ owned, items }: Context, build: BuildVariant) =>
-  withMyBoots(buildItems(build), owned, items);
-
 const myUpgrade = ({ owned }: Context) => SUPPORT_UPGRADES.find((id) => owned.has(id)) ?? null;
 
-/** The upgrades to choose from; the one I took is always there, even when few players take it. */
+/** The upgrades to choose from; none once I have taken one (D-143). */
 function upgradesOf(context: Context, build: BuildVariant) {
   const { session, items, owned } = context;
-  const options = supportUpgrades(build, session.itemStats, items);
-  const mine = myUpgrade(context);
-  if (options.length > 0 && mine !== null && !options.some((o) => o.itemId === mine)) {
-    options.push({ itemId: mine, share: null });
-  }
-  return options.map((option, index) =>
-    upgradeView(
-      option,
-      option.itemId === mine
-        ? 'bought'
-        : index === 0 && mine === null && owned.has(QUEST_DONE)
-          ? 'next'
-          : 'later',
-    ),
+  if (myUpgrade(context) !== null) return [];
+  return supportUpgrades(build, session.itemStats, items).map((option, index) =>
+    upgradeView(option, index === 0 && owned.has(QUEST_DONE) ? 'next' : 'later'),
   );
 }
 
@@ -181,66 +150,53 @@ function groupsOf({ session, items, owned }: Context, build: BuildVariant) {
   return groupsView(groups, items, (id) => hasItem(id, owned, items));
 }
 
-function situationalFor({ session, items, needs }: Context, build: BuildVariant): SituationalOption[] {
-  const stats = session.itemStats;
-  const inSlots = new Set(build.slots.flatMap((slot) => slot.options.map((o) => o.itemId)));
-  const buys = (itemId: ItemId) =>
-    inSlots.has(itemId) || stats.some((s) => s.itemId === itemId && (s.pickRate ?? 0) >= BOUGHT_SHARE);
-  return situationalOptions(needs, buildFocus(build, items), buys);
+/** The enemy ahead of the rest who makes a need, if there is one. */
+function becauseOf({ session, needs }: Context, use: NeedKind | null) {
+  const fed = needs.find((n) => n.kind === use)?.fed ?? null;
+  const championId = fed && session.championByKey(fed.championKey);
+  return fed && championId !== null ? { championId, kills: fed.kills, deaths: fed.deaths } : null;
 }
 
-/** A full item outside the build: a finished legendary, or other boots than its own. */
-function offPath({ items, me }: Context, path: readonly ItemId[]): ItemId[] {
-  const boots = (id: ItemId) => items.get(id)?.tags.includes('Boots') ?? false;
-  return (me?.items ?? [])
-    .map((item) => item.itemId)
-    .filter((id) => {
-      const info = items.get(id);
-      if (!info || path.includes(id) || SUPPORT_ITEM_IDS.includes(id)) return false;
-      if (boots(id)) return info.from.length > 0 && path.some(boots);
-      return info.into.length === 0 && info.gold.total >= LEGENDARY_GOLD;
-    });
-}
-
-function planView(context: Context, build: BuildVariant, options: SituationalOption[]): InGamePlanView {
-  const { items, owned, me } = context;
+function planView(context: Context, build: BuildVariant, asks: Situational): InGamePlanView {
+  const { items, owned, game } = context;
   const starting = startingSet(build);
   const core = recommendedCore(build.core, build.games);
   const bought = (id: ItemId) => hasItem(id, owned, items);
-  const own = myItems(context, build);
-  const coreIds = own.slice(0, core?.items.length ?? 0);
-  const myBoots = finishedBoots(owned, items);
-  const secondPair = (id: ItemId) => myBoots !== null && (items.get(id)?.tags.includes('Boots') ?? false);
-  const next = own.find((id) => !bought(id));
-  const asked = (id: ItemId) => options.some((o) => o.itemId === id);
-  const slots = [...build.slots]
-    .sort((a, b) => a.slot - b.slot)
-    .map((slot, index) => {
-      const mine = own[coreIds.length + index];
-      const others = slot.options
-        .filter((o) => !own.includes(o.itemId) && !secondPair(o.itemId))
-        .sort((a, b) => Number(asked(b.itemId)) - Number(asked(a.itemId)) || b.games - a.games)
-        .slice(0, 2);
-      const ownOption = slot.options.find((o) => o.itemId === mine);
-      const view = (itemId: ItemId, option: (typeof slot.options)[number] | undefined) => ({
-        itemId,
-        winRate: option ? winRate(option) : null,
-        pickRate: option?.pickRate ?? null,
-        own: itemId === mine,
-        use: options.find((o) => o.itemId === itemId)?.need ?? itemUse(itemId),
-        asked: asked(itemId),
-        bought: bought(itemId),
-        next: itemId === next,
-      });
+  const { order } = asks;
+  const own = order.path;
+  const coreIds = own.slice(0, order.coreSize);
+  const next = coreIds.find((id) => !bought(id)) ?? asks.open?.pick;
+  const coreDone = coreIds.every(bought);
+  const slots = asks.slots.map(({ slot, options: list, own: ownId, pick, before }) => ({
+    slot,
+    state:
+      pick === null && ownId !== null
+        ? ('bought' as const)
+        : coreDone && slot === asks.open?.slot
+          ? ('next' as const)
+          : ('later' as const),
+    options: list.map(({ itemId, stats, situational }) => {
+      const planned = own.indexOf(itemId) - order.coreSize + 4;
+      const recommended = itemId === pick;
+      const use = recommended ? asks.need(itemId, before) : null;
+
       return {
-        slot: slot.slot,
-        options: [
-          ...(mine === undefined ? [] : [view(mine, ownOption)]),
-          ...others.map((o) => view(o.itemId, o)),
-        ],
+        itemId,
+        winRate: stats ? winRate(stats) : null,
+        /* A share of the whole build says nothing beside the shares of this place. */
+        pickRate: situational ? null : (stats?.pickRate ?? null),
+        own: itemId === ownId,
+        laterSlot: planned > slot ? planned : null,
+        situational,
+        recommended,
+        use,
+        because: becauseOf(context, use),
+        gamePoints: game ? Math.round(asks.fit(itemId, before).points * 10) / 10 : null,
+        bought: bought(itemId),
+        next: recommended && itemId === next,
       };
-    });
-  const path = [...(starting?.items.filter((id) => SUPPORT_ITEM_IDS.includes(id)) ?? []), ...own];
+    }),
+  }));
   const startItems = new Map<ItemId, number>();
   for (const id of starting?.items ?? []) startItems.set(id, (startItems.get(id) ?? 0) + 1);
   return {
@@ -251,21 +207,23 @@ function planView(context: Context, build: BuildVariant, options: SituationalOpt
     },
     upgrades: upgradesOf(context, build),
     core: {
-      items: coreIds.map((itemId) => ({
-        itemId,
-        state: bought(itemId)
-          ? ('bought' as const)
-          : itemId === next
-            ? ('next' as const)
-            : ('later' as const),
-      })),
-      winRate: core ? winRate(core) : null,
+      items: coreIds.map((itemId) => {
+        const boots = asks.boots?.pick === itemId ? asks.boots : null;
+        return {
+          itemId,
+          state: bought(itemId)
+            ? ('bought' as const)
+            : itemId === next
+              ? ('next' as const)
+              : ('later' as const),
+          use: boots?.need ?? null,
+          because: becauseOf(context, boots?.need ?? null),
+          insteadOf: boots?.own ?? null,
+        };
+      }),
+      winRate: core && order.ownCore ? winRate(core) : null,
     },
     slots,
-    bought: path.filter(bought).length,
-    total: path.length,
-    goldToFinish: Math.round(goldToFinish(own, me?.items ?? [], items)),
-    offPath: offPath(context, path),
   };
 }
 
@@ -283,7 +241,7 @@ function skillsView({ session, game }: Context, build: BuildVariant): InGameSkil
   };
 }
 
-/** Why a champion is behind a need: their items, their assists as a support, or their kills. */
+/** Why a champion is behind a need: the gold in their items, a support's assists, or an ally's kills. */
 function evidence(context: Context, need: Need | undefined): EvidenceView[] {
   const { session, items, game, me } = context;
   const enemies = (game?.players ?? [])
@@ -292,15 +250,17 @@ function evidence(context: Context, need: Need | undefined): EvidenceView[] {
   return (need?.players ?? []).flatMap((p): EvidenceView[] => {
     const championId = session.championByKey(p.championKey);
     if (championId === null) return [];
-    if (p.role === 'UTILITY') return [{ championId, value: p.assists, unit: 'assists', rank: null }];
-    if (need?.kind === 'dive' || need?.kind === 'carry') {
-      return [{ championId, value: p.kills, unit: 'kills', rank: null }];
+    const { deaths } = p;
+    if (p.role === 'UTILITY') return [{ championId, value: p.assists, unit: 'assists', deaths, rank: null }];
+    if (need?.kind === 'carry' || need?.kind === 'mages') {
+      return [{ championId, value: p.kills, unit: 'kills', deaths, rank: null }];
     }
     return [
       {
         championId,
         value: Math.round(itemsGold(p.items, items)),
         unit: 'itemGold',
+        deaths,
         rank: enemies.indexOf(p) + 1 || null,
       },
     ];
@@ -311,9 +271,10 @@ function adviceView(
   context: Context,
   builds: readonly BuildVariant[],
   selected: BuildVariant | null,
-  options: SituationalOption[],
+  asks: Situational | null,
 ): InGameAdviceView {
-  const { session, items, owned, me, game, needs } = context;
+  const { session, items, owned, me, game } = context;
+  const { needs } = context;
   const stat = (id: ItemId) => session.itemStats.find((s) => s.itemId === id);
   const impact = (id: ItemId) => stat(id)?.winRateImpact ?? null;
   const games = (id: ItemId) => stat(id)?.games ?? null;
@@ -322,11 +283,13 @@ function adviceView(
   const championIds = (kinds: readonly string[]) => [
     ...new Set(kinds.flatMap((kind) => evidence(context, needOf(kind)).map((e) => e.championId))),
   ];
+  const options = asks?.options ?? [];
   const wanted = options.filter(
-    ({ itemId, need }) =>
-      !hasItem(itemId, owned, items) && !(need === 'heal' && HAS_WOUNDS.some((id) => owned.has(id))),
+    ({ itemId, need, early }) =>
+      !hasItem(itemId, owned, items) && !(need === 'heal' && early && HAS_WOUNDS.some((id) => owned.has(id))),
   );
-  const mine = selected ? myItems(context, selected) : [];
+  const order = asks?.order;
+  const mine = order?.path ?? [];
   const inBuild = mine.find((id) => !hasItem(id, owned, items));
   const secondPair = (id: ItemId) =>
     finishedBoots(owned, items) !== null && (items.get(id)?.tags.includes('Boots') ?? false);
@@ -342,7 +305,7 @@ function adviceView(
     });
     const pinned = session.pinnedItem;
     if (pinned !== null && !hasItem(pinned, owned, items) && !secondPair(pinned)) {
-      const need = options.find((o) => o.itemId === pinned)?.need;
+      const need = options.find((o) => o.itemId === pinned)?.need ?? asks?.need(pinned);
       return of(pinned, need ?? (mine.includes(pinned) ? 'build' : 'choice'));
     }
     if (!selected) return null;
@@ -356,26 +319,38 @@ function adviceView(
     if (upgrade && owned.has(QUEST_DONE) && myUpgrade(context) === null) {
       return { ...of(upgrade.itemId, 'quest'), cost: 0, impact: null };
     }
-    const core = mine.slice(0, recommendedCore(selected.core, selected.games)?.items.length ?? 0);
+    const core = mine.slice(0, order?.coreSize ?? 0);
     const coreBought = core.filter((id) => hasItem(id, owned, items)).length;
-    /* The first need jumps the queue once the first core purchase is done. */
-    const urgent = wanted[0];
-    if (urgent && coreBought >= 1) return of(urgent.itemId, urgent.need);
-    return inBuild === undefined ? null : of(inBuild, 'build');
+    const coreDone = coreBought === core.length;
+    /* A strong need jumps the queue once the first core purchase is done. After the core, only the cheap
+       anti-heal goes before the item recommended for the place (D-144). */
+    const urgent = wanted.find(({ early, need }) => {
+      const found = needOf(need);
+      return early && coreBought >= 1 && (!coreDone || need === 'heal') && found && isCompelling(found);
+    });
+    if (urgent) return of(urgent.itemId, urgent.need);
+    const open = asks?.open;
+    if (asks && coreDone && open?.pick) {
+      const own = open.pick === open.own ? 'build' : 'game';
+      return of(open.pick, asks.need(open.pick, open.before) ?? own);
+    }
+    if (inBuild === undefined) return null;
+    return of(inBuild, asks?.boots?.pick === inBuild ? asks.boots.need : 'build');
   })();
 
-  const askedIn = (build: BuildVariant) => has(build, options);
+  const askedIn = (build: BuildVariant) => itemsForGame(build, asks);
   const best = [...builds].sort(
     (a, b) => askedIn(b).length - askedIn(a).length || (winRate(b) ?? 0) - (winRate(a) ?? 0),
   )[0];
   const ownItems = selected ? askedIn(selected) : [];
   const followed = !best || askedIn(best).length <= ownItems.length;
   const shown = followed ? selected : best;
-  const partner =
-    me && game?.players.find((p) => p.team === me.team && !p.isMe && p.role === partnerRole(me));
+  const strongest = [...(session.state?.allies ?? [])].sort((a, b) => b.power - a.power)[0];
+  const partner = needOf('carry')?.players[0] ?? strongest?.player ?? (game && myPartner(game));
 
   return {
     next,
+    magicShare: magicShare(session.state?.enemies ?? []),
     partnerId: partner ? session.championByKey(partner.championKey) : null,
     buildNext:
       inBuild === undefined || !next || inBuild === next.itemId
@@ -400,7 +375,9 @@ function adviceView(
             total: options.length,
             followed,
             championIds: championIds(
-              options.filter((o) => askedIn(shown).includes(o.itemId)).map((o) => o.need),
+              options
+                .filter((o) => asks && answersOf(buildItems(shown), [o], asks).length > 0)
+                .map((o) => o.need),
             ),
           }
         : null,

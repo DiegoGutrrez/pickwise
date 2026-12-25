@@ -2,9 +2,13 @@
  * The game being played (in-game-design.md): the last live reading, the builds and item figures of my
  * champion, and what I picked on screen. All of it is forgotten when the game ends.
  */
+import { gameNeeds, type Need } from '../../domain/advice';
 import { recommendedVariant } from '../../domain/builds';
+import { gameValue, type GameValue } from '../../domain/game-value';
 import { teamGoldDifference, myPlayer } from '../../domain/in-game';
 import type { LiveGame } from '../../domain/live';
+import { situational, type Situational } from '../../domain/situational';
+import { readGame, type GameState } from '../../domain/threat';
 import type {
   BuildVariant,
   ChampionId,
@@ -22,6 +26,8 @@ import type { LiveGamePort } from '../ports';
 
 /** A point of the gold chart is kept at most this often, in game seconds. */
 export const HISTORY_EVERY_S = 10;
+
+const NO_STATS: ItemStats[] = [];
 
 export interface InGameSessionDeps {
   live: LiveGamePort;
@@ -41,6 +47,13 @@ export class InGameSession {
   private variantKey: string | null = null;
   private skills = 0;
   private pinned: ItemId | null = null;
+  private asks: Need[] = [];
+  /** How the players are in the last reading, and what each item is worth against them (D-145). */
+  private gameState: GameState | null = null;
+  private value: GameValue | null = null;
+  /** The answer for each build, and what it recommended in the reading before. */
+  private answers = new Map<string, { build: BuildVariant; stats: ItemStats[]; asked: Situational }>();
+  private held = new Map<string, ReadonlySet<ItemId>>();
   private samples: { timeS: number; difference: number }[] = [];
   private readonly buildSlot: DataSlot<BuildVariant>;
   private readonly itemSlot: DataSlot<ItemStats>;
@@ -75,6 +88,11 @@ export class InGameSession {
     this.variantKey = null;
     this.skills = 0;
     this.pinned = null;
+    this.asks = [];
+    this.gameState = null;
+    this.value = null;
+    this.answers.clear();
+    this.held.clear();
     this.samples = [];
     this.buildSlot.clear();
     this.itemSlot.clear();
@@ -88,6 +106,30 @@ export class InGameSession {
   }
   get history(): readonly { timeS: number; difference: number }[] {
     return this.samples;
+  }
+  /** What this game asks for, the most pressing first (D-139). */
+  get needs(): readonly Need[] {
+    return this.asks;
+  }
+  get state(): GameState | null {
+    return this.gameState;
+  }
+  /** What to buy for this game with a build. The same answer until the next reading or fresher data. */
+  ask(build: BuildVariant): Situational {
+    const stats = this.itemStats;
+    const known = this.answers.get(build.key);
+    if (known?.build === build && known.stats === stats) return known.asked;
+    const owned = new Set((this.reading && myPlayer(this.reading))?.items.map((item) => item.itemId));
+    const held = this.held.get(build.key);
+    const asked = situational(
+      { needs: this.asks, value: this.value, ...(held ? { held } : {}) },
+      build,
+      stats,
+      owned,
+      this.deps.items(),
+    );
+    this.answers.set(build.key, { build, stats, asked });
+    return asked;
   }
   get skillChoice(): number {
     return this.skills;
@@ -117,11 +159,15 @@ export class InGameSession {
   get builds(): BuildVariant[] | null {
     return this.buildSlot.value?.data ?? null;
   }
+  /** The filters the builds really come from; null until they are here. */
+  get buildFilters(): Filters | null {
+    return this.buildSlot.value?.effective ?? null;
+  }
   get loading(): boolean {
     return this.buildSlot.loading;
   }
   get itemStats(): ItemStats[] {
-    return this.itemSlot.value?.data ?? [];
+    return this.itemSlot.value?.data ?? NO_STATS;
   }
 
   /** The tab I chose, else the champ select's, else the recommended one. */
@@ -162,6 +208,11 @@ export class InGameSession {
     }
     this.reading = game;
     this.stalled = false;
+    this.gameState = readGame(game, this.deps.items());
+    this.asks = gameNeeds(this.gameState, this.asks);
+    this.value = this.gameState && gameValue(this.gameState, this.deps.items());
+    for (const [key, { asked }] of this.answers) this.held.set(key, asked.picks);
+    this.answers.clear();
     const last = this.samples[this.samples.length - 1];
     if (!last || game.gameTimeS - last.timeS >= HISTORY_EVERY_S) {
       this.samples.push({ timeS: game.gameTimeS, difference: teamGoldDifference(game, this.deps.items()) });

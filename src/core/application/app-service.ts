@@ -304,6 +304,10 @@ export class AppService implements IntentHandler {
       this.publishNow();
       this.loadTrends();
     },
+    selectIdleMode: async ({ mode }) => {
+      await this.idle.selectMode(mode);
+      this.publishNow();
+    },
     setEnemyRole: ({ cellId, role }) => {
       this.session.setEnemyRole(cellId, role);
       this.loadRecords();

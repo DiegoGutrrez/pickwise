@@ -8,6 +8,7 @@ import type { ChampSelectView as ChampSelectVm, AppState } from '../../../shared
 import { ListMenu } from './ListMenu';
 import { BestRow, ListRow, type RowContext } from './lists';
 import { MatchupBar } from './MatchupBar';
+import { TeamBans } from './TeamBans';
 import { TeamStrip } from './TeamStrip';
 
 const SORT_MODES = ['winRate', 'realCounter'] as const;
@@ -65,6 +66,7 @@ export function ChampSelectView({ state, view }: { state: AppState; view: ChampS
           <div className="top">
             <h2 id="h-enemy">{t('champSelect.enemyTeam')}</h2>
             <TeamStrip slots={view.enemyTeam} side="enemy" />
+            {view.bans && <TeamBans bans={view.bans.enemy} side="enemy" />}
           </div>
           <div className="list-h">
             <h3>
@@ -123,6 +125,7 @@ export function ChampSelectView({ state, view }: { state: AppState; view: ChampS
           <div className="top">
             <h2 id="h-ally">{t('champSelect.yourTeam')}</h2>
             <TeamStrip slots={view.myTeam} side="ally" />
+            {view.bans && <TeamBans bans={view.bans.ally} side="ally" />}
           </div>
           <div className="list-h">
             <h3>{duoName ? t('champSelect.duosWith', { name: duoName }) : t('champSelect.duos')}</h3>

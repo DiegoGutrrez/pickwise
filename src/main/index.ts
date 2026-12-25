@@ -92,7 +92,7 @@ function start(): void {
     const publisher = createIpcStatePublisher(() => mainWindow?.window.webContents ?? null);
     const service = new AppService({
       client: league.client,
-      live: createLiveGame({ logger }),
+      live: createLiveGame({ logger, champions: () => staticData.champions('en_US') }),
       data: new DataService({
         sources,
         cache: repos.datasetCache,

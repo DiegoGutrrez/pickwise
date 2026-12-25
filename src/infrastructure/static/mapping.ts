@@ -109,6 +109,7 @@ const TEXT_STATS: Readonly<Record<string, string>> = {
   'magic penetration %': 'MagicPenetrationPercent',
   'omnivamp %': 'Omnivamp',
   'critical strike damage %': 'CriticalStrikeDamage',
+  'tenacity %': 'Tenacity',
 };
 
 export function textStats(description: string): Record<string, number> {

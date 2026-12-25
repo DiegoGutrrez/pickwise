@@ -102,6 +102,10 @@ const buildRow = z.object({
     z.string(),
     z.record(z.string(), z.array(z.object({ games: count, wins: count, itemIds: z.array(itemId) }))),
   ),
+  /** Every item bought with the build, the core's included, with its average place in the order (from 0). */
+  situationalItems: z
+    .array(z.object({ games: count, wins: count, itemId, averageIndex: z.number() }))
+    .nullish(),
   startingItems: z.array(z.object({ ...countsWithRates, itemIds: z.array(itemId) })),
   summonerSpells: z.array(
     z.object({ ...countsWithRates, summonerSpellIds: z.tuple([z.number().int(), z.number().int()]) }),

@@ -1,7 +1,7 @@
 import type { MatchHistoryPort, PlayerProfilePort } from '../../core/application/ports';
-import type { GameDetail, GameId, GameSummary, Mastery, Me, Rank } from '../../core/domain/types';
+import type { GameDetail, GameId, GameSummary, Mastery, Me, Ranks } from '../../core/domain/types';
 import type { LcuGateway } from './gateway';
-import { mapGameDetail, mapMastery, mapMatchHistory, mapMe, mapRank } from './mapping';
+import { mapGameDetail, mapMastery, mapMatchHistory, mapMe, mapRanks } from './mapping';
 
 /** The three `/lol-ranked`, `/lol-summoner` and `/lol-champion-mastery` reads (M8 builds on them). */
 export class LcuPlayerProfile implements PlayerProfilePort {
@@ -11,8 +11,8 @@ export class LcuPlayerProfile implements PlayerProfilePort {
     return mapMe(await this.gateway.get('/lol-summoner/v1/current-summoner'));
   }
 
-  async getRank(): Promise<Rank> {
-    return mapRank(await this.gateway.get('/lol-ranked/v1/current-ranked-stats'));
+  async getRanks(): Promise<Ranks> {
+    return mapRanks(await this.gateway.get('/lol-ranked/v1/current-ranked-stats'));
   }
 
   async getMastery(): Promise<Mastery[]> {

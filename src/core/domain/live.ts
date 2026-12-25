@@ -22,6 +22,8 @@ export interface LivePlayer {
   kills: number;
   deaths: number;
   assists: number;
+  /** Minions and monsters; missing when the reading does not give them. */
+  creepScore?: number;
   items: LiveItem[];
   /** Seconds left until respawn; 0 while alive. */
   respawnS: number;
@@ -29,11 +31,17 @@ export interface LivePlayer {
 
 export type LiveEventKind = 'dragon' | 'elder' | 'baron' | 'herald' | 'grubs' | 'turret' | 'inhibitor';
 
+/** The elements of the dragons, as the game names them, in lowercase. */
+export const DRAGON_TYPES = ['fire', 'earth', 'water', 'air', 'hextech', 'chemtech'] as const;
+export type DragonType = (typeof DRAGON_TYPES)[number];
+
 export interface LiveEvent {
   kind: LiveEventKind;
   timeS: number;
   /** The team that took it; null when the client does not tell. */
   team: LiveTeam | null;
+  /** Of a dragon that is not the Elder. */
+  dragon?: DragonType;
 }
 
 export type AbilityLevels = Record<'Q' | 'W' | 'E' | 'R', number>;

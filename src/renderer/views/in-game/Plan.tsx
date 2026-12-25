@@ -1,11 +1,11 @@
 /* *In general*: the builds, the item order and the skill order, the same every game. */
 import { Fragment } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { useGameData, useIntent } from '../../app/environment';
-import { formatCount, formatList, formatRate, formatShare, tone } from '../../lib/format';
+import { formatCount, formatList, formatRate, formatShare, formatSigned, tone } from '../../lib/format';
 import { GameIcon } from '../../components/icons';
 import { SupportUpgrades } from '../../components/SupportUpgrades';
-import type { AppState, InGameBuildView, InGamePlanView, InGameView } from '../../../shared/contract';
+import type { InGameBuildView, InGamePlanView, InGameView, NeedKindDto } from '../../../shared/contract';
 import { Item, Bar, Card, useHover } from './shared';
 import { clock } from './text';
 
@@ -14,8 +14,13 @@ const LENGTHS = ['short', 'mid', 'long'] as const;
 const SEPARATOR = '›';
 const DOT = ' · ';
 const LATER = 'later' as const;
+const BOUGHT = 'bought' as const;
+const NEXT = 'next' as const;
+/** What an item gains or loses in this game shows from this many points. */
+const SHOWN_POINTS = 0.5;
+type Because = InGamePlanView['core']['items'][number]['because'];
 
-export function Plan({ state, view }: { state: AppState; view: InGameView }) {
+export function Plan({ view }: { view: InGameView }) {
   const { t } = useTranslation();
   const data = useGameData();
   const selected = view.builds.find((build) => build.key === view.selectedBuildKey) ?? null;
@@ -23,13 +28,13 @@ export function Plan({ state, view }: { state: AppState; view: InGameView }) {
     <div className="ig-ph">
       <span className="ig-side">{t('inGame.general')}</span>
       <h2>{t('inGame.builds')}</h2>
-      {view.championId !== null && (
+      {view.championId !== null && view.scope && (
         <span className="ig-sub ig-context">
           {t('inGame.context', {
             champion: data.championName(view.championId),
-            role: t('role.UTILITY').toLowerCase(),
-            tier: t(`tier.${state.filters.tier}`),
-            region: t(`region.${state.filters.region}` as 'region.WORLD'),
+            role: t(`role.${view.scope.role}`).toLowerCase(),
+            tier: t(`tier.${view.scope.tier}`),
+            region: t(`region.${view.scope.region}`),
           })}
         </span>
       )}
@@ -193,6 +198,7 @@ function Order({ plan, started }: { plan: InGamePlanView; started: boolean }) {
   const { t } = useTranslation();
   const data = useGameData();
   const support = plan.start.items[0];
+  const focused = plan.slots.some((slot) => slot.state === 'next');
   return (
     <div className="ig-slots">
       <div className="ig-slot">
@@ -201,7 +207,7 @@ function Order({ plan, started }: { plan: InGamePlanView; started: boolean }) {
           {support && (
             <span className={`ig-st ${plan.start.bought ? 'is-done' : started ? 'is-later' : 'is-now'}`}>
               <Item id={support.itemId} />
-              <span>{plan.start.winRate !== null && `${formatRate(plan.start.winRate)}%`}</span>
+              <span className="ig-name">{data.itemName(support.itemId)}</span>
             </span>
           )}
         </div>
@@ -217,7 +223,7 @@ function Order({ plan, started }: { plan: InGamePlanView; started: boolean }) {
           )}
         </h3>
         <div className="ig-core">
-          {plan.core.items.map(({ itemId, state }) => {
+          {plan.core.items.map(({ itemId, state, use, because, insteadOf }) => {
             const shown = !started && state === 'next' ? LATER : state;
             return (
               <span
@@ -225,76 +231,82 @@ function Order({ plan, started }: { plan: InGamePlanView; started: boolean }) {
                 className={`ig-st ${shown === 'bought' ? 'is-done' : shown === 'next' ? 'is-now' : 'is-later'}`}
               >
                 <Item id={itemId} />
-                <span>{shown !== 'later' && t(`inGame.state.${shown}`)}</span>
+                <span className="ig-name">{data.itemName(itemId)}</span>
+                {use && (
+                  <span
+                    className="ig-k ig-gm"
+                    title={
+                      insteadOf === null
+                        ? undefined
+                        : t('inGame.insteadOf', { name: data.itemName(insteadOf) })
+                    }
+                  >
+                    <Use use={use} because={because} />
+                  </span>
+                )}
+                {shown !== 'later' && <span className="sr-only">{t(`inGame.state.${shown}`)}</span>}
               </span>
             );
           })}
         </div>
-        <p className="ig-prog">
-          {!started ? (
-            t('inGame.startsWith', {
+        {!started && (
+          <p className="ig-prog">
+            {t('inGame.startsWith', {
               list: formatList(
                 plan.start.items.map(({ itemId, count }) =>
                   count > 1 ? `${count}× ${data.itemName(itemId)}` : data.itemName(itemId),
                 ),
               ),
-            })
-          ) : (
-            <>
-              <Trans
-                i18nKey="inGame.progress"
-                values={{ bought: plan.bought, total: plan.total, gold: formatCount(plan.goldToFinish) }}
-                components={{ b: <b /> }}
-              />
-              {plan.offPath.length > 0 && (
-                <>
-                  {DOT}
-                  {t('inGame.offPath', { items: formatList(plan.offPath.map((id) => data.itemName(id))) })}
-                </>
-              )}
-            </>
-          )}
-        </p>
+            })}
+          </p>
+        )}
       </div>
-      {plan.slots.map(({ slot, options }) => (
-        <div key={slot} className="ig-slot">
+      {plan.slots.map(({ slot, state: place, options }) => (
+        <div
+          key={slot}
+          className={`ig-slot${place === 'next' ? ' is-next' : place === 'later' && focused ? ' is-after' : ''}`}
+        >
           <h3>{t('inGame.slot', { slot })}</h3>
           <div className="ig-copt">
             {options.map((option) => {
-              const label = option.own
-                ? option.bought
-                  ? t('inGame.boughtOption')
-                  : option.next && started
-                    ? t('inGame.inBuildNext')
-                    : t('inGame.inBuild')
-                : option.use
-                  ? t(`inGame.use.${option.use}`)
-                  : null;
+              const name = data.itemName(option.itemId);
+              const state = option.bought ? BOUGHT : option.next && started ? NEXT : null;
+              const tip = [
+                name,
+                option.pickRate !== null && t('inGame.pickTip', { share: formatShare(option.pickRate) }),
+                option.laterSlot && t('inGame.laterSlot', { slot: option.laterSlot }),
+                option.situational && t('inGame.situationalTip'),
+                option.gamePoints !== null &&
+                  Math.abs(option.gamePoints) >= SHOWN_POINTS &&
+                  t('inGame.gameTip', { points: formatSigned(option.gamePoints) }),
+              ];
               return (
                 <span
                   key={option.itemId}
-                  className={`ig-op${option.own ? ' own' : ''}${option.asked ? ' asked' : ''}`}
-                  title={data.itemName(option.itemId)}
+                  className={`ig-op${option.own ? ' own' : ''}${option.recommended && !option.bought ? ' pick' : ''}${option.use ? ' asked' : ''}${
+                    state === 'bought' ? ' is-done' : state === 'next' ? ' is-now' : ''
+                  }`}
+                  title={tip.filter(Boolean).join('\n')}
                 >
-                  <Item id={option.itemId} title={false} />
-                  <span>
-                    {option.winRate !== null && (
-                      <span className={`ig-v ${tone(option.winRate)}`}>{formatRate(option.winRate)}%</span>
-                    )}{' '}
-                    {option.pickRate !== null && (
-                      <span className="ig-sub">{formatShare(option.pickRate)}%</span>
-                    )}
-                    <br />
-                    <span className="ig-k">
-                      {option.asked && (
-                        <>
-                          <span className="ig-gm">{t('inGame.thisGame')}</span>
-                          {label && DOT}
-                        </>
-                      )}
-                      {label}
-                    </span>
+                  <span className="ig-ic">
+                    <Item id={option.itemId} title={false} />
                   </span>
+                  <span className="ig-ot">
+                    <span className="ig-name">{name}</span>
+                    {state && <span className="sr-only">{t(`inGame.state.${state}`)}</span>}
+                    {option.use ? (
+                      <span className="ig-k ig-gm">
+                        <Use use={option.use} because={option.because} />
+                      </span>
+                    ) : option.recommended && !option.own ? (
+                      <span className="ig-k ig-gm">{t('inGame.betterHere')}</span>
+                    ) : (
+                      option.situational && <span className="ig-k">{t('inGame.situational')}</span>
+                    )}
+                  </span>
+                  {option.winRate !== null && (
+                    <span className={`ig-v ${tone(option.winRate)}`}>{formatRate(option.winRate)}%</span>
+                  )}
                 </span>
               );
             })}
@@ -303,6 +315,20 @@ function Order({ plan, started }: { plan: InGamePlanView; started: boolean }) {
       ))}
     </div>
   );
+}
+
+/** What this game asks for and an item answers, with the enemy ahead of the rest if there is one. */
+function Use({ use, because }: { use: NeedKindDto; because: Because }) {
+  const { t } = useTranslation();
+  const data = useGameData();
+  const text = t(`inGame.use.${use}`);
+  if (!because) return text;
+  return t('inGame.because', {
+    use: text,
+    champion: data.championName(because.championId),
+    kills: because.kills,
+    deaths: because.deaths,
+  });
 }
 
 function Skills({ championId, skills }: { championId: number; skills: NonNullable<InGameView['skills']> }) {

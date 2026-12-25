@@ -54,6 +54,7 @@ export function presentChampSelect(input: PresenterInput): ChampSelectView | nul
   return {
     enemyTeam: enemySlots(session, state),
     myTeam: allySlots(session, state),
+    bans: teamBans(input, state),
     myRole: session.myRole(),
     duoRole: session.duoRole(),
     duoOptions: [...DUO_OPTIONS[session.myRole()]],
@@ -177,6 +178,14 @@ export function allySlots(session: ChampSelectSession, state: ChampSelectState):
       roleSource: 'client',
     };
   });
+}
+
+/** Each team's bans; the ones played in my position are marked, since my lists miss them (D-140). */
+function teamBans({ session, settings }: PresenterInput, state: ChampSelectState): ChampSelectView['bans'] {
+  if (!state.hasBans) return null;
+  const mine = session.roleChampions(settings.thresholds.minSharePct);
+  const of = (ids: ChampionId[]) => ids.map((championId) => ({ championId, inMyRole: mine.has(championId) }));
+  return { enemy: of(state.bans.theirTeam), ally: of(state.bans.myTeam) };
 }
 
 // ─── Rows ────────────────────────────────────────────────────────────────────────────────────────────

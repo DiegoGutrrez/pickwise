@@ -3,8 +3,9 @@
  * crowd control… What an item is for comes from its own stats; which items count, from what the champion's
  * players buy. It says nothing about the game being played: that is `advice.ts`.
  */
-import { HAS_WOUNDS, woundItem } from './advice';
+import { woundItem } from './advice';
 import { allyEffects, buildFocus } from './focus';
+import { HAS_WOUNDS } from './item-effects';
 import { SUPPORT_ITEM_IDS } from './personal';
 import type { BuildVariant, ItemId, ItemInfo, ItemStats } from './types';
 
@@ -52,6 +53,10 @@ export interface ItemGroup {
   items: GroupedItem[];
 }
 
+/** The impact to sort by: the fewer the games, the closer to zero. */
+export const trustedImpact = ({ winRateImpact, games }: ItemStats): number =>
+  ((winRateImpact ?? 0) * games) / (games + HALF_TRUST_GAMES);
+
 /** What an item is for, from its stats and effects. An item can be for several things. */
 export function itemUses(item: ItemInfo): ItemUse[] {
   const stat = (key: string) => item.stats[key] ?? 0;
@@ -78,8 +83,6 @@ export function itemGroups(
 ): ItemGroup[] {
   if (stats.length === 0) return [];
   const isBoots = (id: ItemId) => items.get(id)?.tags.includes('Boots') ?? false;
-  const trusted = ({ winRateImpact, games }: ItemStats) =>
-    ((winRateImpact ?? 0) * games) / (games + HALF_TRUST_GAMES);
   const bought = stats
     .filter(
       (s) =>
@@ -88,7 +91,7 @@ export function itemGroups(
         !SUPPORT_ITEM_IDS.includes(s.itemId) &&
         !isBoots(s.itemId),
     )
-    .sort((a, b) => trusted(b) - trusted(a))
+    .sort((a, b) => trustedImpact(b) - trustedImpact(a))
     .map((s): GroupedItem => ({ itemId: s.itemId, impact: s.winRateImpact, games: s.games }));
   const pairs = boots ? DEFENSIVE_BOOTS.map((itemId) => ({ itemId, impact: null, games: null })) : [];
 

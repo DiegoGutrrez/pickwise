@@ -2,6 +2,9 @@
 import {
   championTotals,
   DEFAULT_ROLE,
+  GAME_MODES,
+  type GameMode,
+  inScope,
   kdaRatio,
   ladderLines,
   lanePartner,
@@ -9,16 +12,17 @@ import {
   lpSeries,
   mainRole,
   matchupTotals,
+  modeOfQueue,
   myParticipant,
-  nextStep,
   positionTotals,
+  type RoleChoice,
   ROW_STAT,
   roleStats,
   rowStat,
   type RowStatKey,
-  SOLO_QUEUE_ID,
+  scopeTotal,
 } from '../../domain/idle';
-import { countsForRecord } from '../../domain/personal';
+import { rankedQueue } from '../../domain/personal';
 import type {
   ChampionListEntry,
   ClientStatus,
@@ -26,8 +30,9 @@ import type {
   Mastery,
   Phase,
   Rank,
+  RankedQueue,
+  Ranks,
   RankSnapshot,
-  Role,
   StoredGame,
   StoredGameSummary,
 } from '../../domain/types';
@@ -53,16 +58,18 @@ export interface IdleInput {
   /** The game that just ended, when the client said which. */
   endedGameId: number | null;
   /** The position picked by hand; null follows the one I play most. */
-  selectedRole: Role | null;
+  selectedRole: RoleChoice | null;
+  /** The game mode every block about my games is of. */
+  mode: GameMode;
   /** Every stored game, newest first. */
   summaries: readonly StoredGameSummary[];
   /** The newest of them with their details, newest first. */
   games: readonly StoredGame[];
-  profile: { rank: Rank; mastery: readonly Mastery[]; loadedAt: string } | null;
-  /** The rank last read from the client, kept between runs. */
-  lastRank: { rank: Rank; seenAt: string } | null;
-  /** Every change of my rank seen, oldest first. */
-  rankHistory: readonly RankSnapshot[];
+  profile: { ranks: Ranks; mastery: readonly Mastery[]; loadedAt: string } | null;
+  /** The ranks last read from the client, kept between runs. */
+  lastRanks: Record<RankedQueue, { rank: Rank; seenAt: string } | null>;
+  /** Every change of my rank seen in each queue, oldest first. */
+  rankHistory: Record<RankedQueue, readonly RankSnapshot[]>;
   lists: readonly ChampionListEntry[];
   trends: IdleTrends | null;
   trendsLoading: boolean;
@@ -70,19 +77,35 @@ export interface IdleInput {
 }
 
 export function presentIdle(input: IdleInput): IdleView {
-  const { summaries, games } = input;
+  const { summaries, games, mode } = input;
   const changes = lpChanges(summaries);
   const auto = mainRole(summaries);
   const role = input.selectedRole ?? auto ?? DEFAULT_ROLE;
-  const inRole = games.filter((game) => countsForRecord(game, role));
-  const champions = championTotals(summaries, role).slice(0, CHAMPION_ROWS);
-  const matchups = matchupTotals(summaries, role);
-  const series = lpSeries(summaries, input.rankHistory);
+  const scope = { mode, role };
+  const champions = championTotals(summaries, scope).slice(0, CHAMPION_ROWS);
+  const matchups = matchupTotals(summaries, scope);
+  // Only two modes have a ladder: any other one shows the Solo/Duo one.
+  const ladder: RankedQueue = mode === 'flex' ? 'flex' : 'solo';
+  const series = lpSeries(ladder, summaries, input.rankHistory[ladder]);
   const values = series.map((point) => point.value);
   return {
     status: status(input, changes),
-    positions: { role, auto, rows: positionTotals(summaries) },
-    rank: rank(input),
+    modes: {
+      mode,
+      rows: GAME_MODES.map((id) => ({
+        mode: id,
+        ...scopeTotal(summaries, { mode: id, role: 'ALL' }),
+        rank: id === 'solo' || id === 'flex' ? rank(input, id) : null,
+      })),
+    },
+    positions: {
+      role,
+      auto,
+      rows: positionTotals(summaries, mode),
+      all: scopeTotal(summaries, { mode, role: 'ALL' }),
+    },
+    ladder,
+    rank: rank(input, ladder),
     chart: series.map(({ rank: after, ...point }) => ({
       ...point,
       tier: after.tier,
@@ -95,8 +118,14 @@ export function presentIdle(input: IdleInput): IdleView {
             ({ floor, tier, division }) => ({ value: floor, tier, division }),
           )
         : [],
-    stats: roleStats(games, role),
-    recent: recent(inRole.slice(0, RECENT_ROWS), ROW_STAT[role], changes),
+    stats: roleStats(games, scope),
+    recent: recent(
+      games.filter((game) => inScope(game, scope)).slice(0, RECENT_ROWS),
+      ROW_STAT[role],
+      changes,
+      // The LP of two ladders does not add up.
+      mode === 'solo' || mode === 'flex',
+    ),
     trends: input.trends,
     trendsLoading: input.trendsLoading,
     gamesSync: input.clientStatus === 'connected' ? input.gamesSync : null,
@@ -156,28 +185,31 @@ function status(input: IdleInput, changes: ReadonlyMap<number, number>): IdleSta
   }
 }
 
-/** The client's rank; else the last one seen, or the one after my last stored game. */
-function rank({ profile, lastRank, summaries }: IdleInput): IdleRank | null {
+/** The client's rank in a queue; else the last one seen, or the one after my last stored game of it. */
+function rank({ profile, lastRanks, summaries }: IdleInput, queue: RankedQueue): IdleRank | null {
   const found =
-    profile?.rank ??
-    lastRank?.rank ??
-    summaries.find((game) => game.queueId === SOLO_QUEUE_ID && game.rankAfter)?.rankAfter;
-  return found ? { ...found, next: nextStep(found) } : null;
+    profile?.ranks[queue] ??
+    lastRanks[queue]?.rank ??
+    summaries.find((game) => rankedQueue(game.queueId) === queue && game.rankAfter)?.rankAfter;
+  return found ? { tier: found.tier, division: found.division, lp: found.lp } : null;
 }
 
 function recent(
   games: readonly StoredGame[],
   statKey: RowStatKey,
   changes: ReadonlyMap<number, number>,
+  oneLadder: boolean,
 ): IdleRecent | null {
   const rows = games.flatMap((game): IdleGame[] => {
     const me = myParticipant(game);
-    if (!me) return [];
+    const mode = modeOfQueue(game.queueId);
+    if (!me || !mode) return [];
     return [
       {
         gameId: game.gameId,
         playedAt: game.playedAt,
-        queueId: game.queueId,
+        mode,
+        role: game.role,
         durationS: game.durationS,
         win: game.win,
         championId: game.championId,
@@ -204,7 +236,7 @@ function recent(
     games: rows,
     wins,
     losses: rows.length - wins,
-    lpChange: known.length > 0 ? known.reduce((total, change) => total + change, 0) : null,
+    lpChange: oneLadder && known.length > 0 ? known.reduce((total, change) => total + change, 0) : null,
     kda: average((row) => row.kda),
     statKey,
     stat: rowStat(games, statKey),

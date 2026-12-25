@@ -1,3 +1,4 @@
+import type { Filters } from '../../domain/types';
 import type { DataResult } from '../data/data-service';
 
 /** What a slot has to show, with where it came from. */
@@ -6,6 +7,8 @@ export interface SlotData<T> {
   /** The oldest answer among the sources used. */
   fetchedAt: string;
   stale: boolean;
+  /** What the first source really applied (Blitz's builds are Platinum+ whatever the filters ask). */
+  effective: Filters | null;
 }
 
 /**
@@ -61,7 +64,12 @@ export class DataSlot<T> {
     if (request !== this.request) return;
     this.waiting = false;
     if (result?.status === 'ok') {
-      this.current = { data: result.data, fetchedAt: result.fetchedAt, stale: result.stale };
+      this.current = {
+        data: result.data,
+        fetchedAt: result.fetchedAt,
+        stale: result.stale,
+        effective: result.sources[0]?.effective ?? null,
+      };
     }
     this.onChange();
   }

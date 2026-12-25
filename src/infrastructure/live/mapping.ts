@@ -2,7 +2,7 @@
  * The live data as domain types. Names and Riot IDs are only used here, to tell which player is me and
  * which team took an objective, and never leave (D-050, D-053).
  */
-import type { LiveEvent, LiveGame, LiveTeam } from '../../core/domain/live';
+import { DRAGON_TYPES, type LiveEvent, type LiveGame, type LiveTeam } from '../../core/domain/live';
 import { ROLES, type Role } from '../../core/domain/types';
 import type { AllGameData } from './schemas';
 
@@ -11,7 +11,11 @@ export function championKey(raw: string): string {
   return /^game_character_displayname_(.+)$/.exec(raw)?.[1] ?? /^Character_(.+)_Name$/.exec(raw)?.[1] ?? raw;
 }
 
-export function mapLiveGame(data: AllGameData): LiveGame {
+/** `champions`: the champion key of each player, when it is not to be read from this snapshot alone (D-142). */
+export function mapLiveGame(
+  data: AllGameData,
+  champions = data.allPlayers.map((player) => championKey(player.rawChampionName)),
+): LiveGame {
   const me = data.activePlayer;
   const teamByName = new Map<string, LiveTeam>();
   for (const player of data.allPlayers) {
@@ -21,8 +25,8 @@ export function mapLiveGame(data: AllGameData): LiveGame {
   }
   return {
     gameTimeS: data.gameData.gameTime,
-    players: data.allPlayers.map((player) => ({
-      championKey: championKey(player.rawChampionName),
+    players: data.allPlayers.map((player, index) => ({
+      championKey: champions[index] ?? championKey(player.rawChampionName),
       team: player.team,
       role: ROLES.find((role: Role) => role === player.position) ?? null,
       isMe: me.riotId
@@ -32,6 +36,7 @@ export function mapLiveGame(data: AllGameData): LiveGame {
       kills: player.scores.kills,
       deaths: player.scores.deaths,
       assists: player.scores.assists,
+      ...(player.scores.creepScore === undefined ? {} : { creepScore: player.scores.creepScore }),
       items: player.items.map(({ itemID, count }) => ({ itemId: itemID, count })),
       respawnS: Math.max(0, player.respawnTimer),
     })),
@@ -58,8 +63,12 @@ function mapEvent(
   const against = (name: string | undefined): LiveTeam | null =>
     /_(TOrder|T1)_/.test(name ?? '') ? 'CHAOS' : /_(TChaos|T2)_/.test(name ?? '') ? 'ORDER' : killer;
   switch (event.EventName) {
-    case 'DragonKill':
-      return of(event.DragonType === 'Elder' ? 'elder' : 'dragon');
+    case 'DragonKill': {
+      const type = event.DragonType?.toLowerCase();
+      if (type === 'elder') return of('elder');
+      const dragon = DRAGON_TYPES.find((known) => known === type);
+      return of('dragon').map((e) => (dragon ? { ...e, dragon } : e));
+    }
     case 'BaronKill':
       return of('baron');
     case 'HeraldKill':

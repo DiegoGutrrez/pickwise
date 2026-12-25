@@ -92,9 +92,10 @@ function Lanes({ board }: { board: InGameBoardView | null }) {
                     </>,
                   )}
                 >
-                  {face(lane.mine)}
-                  <PositionIcon role={lane.role} />
+                  {/* Mine on the right, the side the bar grows to when I am ahead (D-141). */}
                   {face(lane.theirs, true)}
+                  <PositionIcon role={lane.role} />
+                  {face(lane.mine)}
                   <span className="ig-dv">
                     <i className={difference >= 0 ? 'ahead' : 'behind'} style={{ width }} />
                   </span>

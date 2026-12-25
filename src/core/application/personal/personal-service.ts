@@ -2,13 +2,14 @@
  * M8 · Personal service (architecture.md). Reads my account from the League client (D-005), keeps a local
  * store of my finished games (D-024) and answers "how have I done against X". No personal data in logs.
  */
-import { tierForFilters, toStoredGame } from '../../domain/personal';
+import { rankedQueue, tierForFilters, toStoredGame } from '../../domain/personal';
 import type {
   ChampionId,
   GameId,
   Mastery,
   Me,
-  Rank,
+  RankedQueue,
+  Ranks,
   RankSnapshot,
   Role,
   Settings,
@@ -32,6 +33,7 @@ const SCOPE = 'personal';
 /** While the client is logging in it cannot answer yet: tried again, waiting longer up to the maximum. */
 const RETRY_FIRST_MS = 2000;
 const RETRY_MAX_MS = 30_000;
+const RANKED_QUEUES: readonly RankedQueue[] = ['solo', 'flex'];
 
 export interface PersonalDeps {
   profile: PlayerProfilePort;
@@ -47,7 +49,7 @@ export interface PersonalDeps {
 /** Me, my rank and my mastery, as last read from the client. */
 export interface PersonalProfile {
   me: Me;
-  rank: Rank;
+  ranks: Ranks;
   mastery: Mastery[];
   /** When it was read. */
   loadedAt: string;
@@ -72,7 +74,7 @@ export interface MatchupRecord {
 
 export class PersonalService {
   private profile: PersonalProfile | null = null;
-  private seen: SeenRank | null = null;
+  private seen: Record<RankedQueue, SeenRank | null> = { solo: null, flex: null };
   /** Whether the last read of the profile and of the game list failed. */
   private profileFailed = false;
   private listFailed = false;
@@ -135,14 +137,14 @@ export class PersonalService {
     return this.profile ? structuredClone(this.profile) : null;
   }
 
-  /** My rank as last read from the client, in this run or an earlier one. */
-  lastRank(): SeenRank | null {
-    return this.seen ? structuredClone(this.seen) : null;
+  /** My rank in each queue as last read from the client, in this run or an earlier one. */
+  lastRanks(): Record<RankedQueue, SeenRank | null> {
+    return structuredClone(this.seen);
   }
 
-  /** Every change of my rank Pickwise has seen, oldest first. */
-  rankHistory(): Promise<RankSnapshot[]> {
-    return this.deps.ranks.history();
+  /** Every change of my rank in a queue Pickwise has seen, oldest first. */
+  rankHistory(queue: RankedQueue): Promise<RankSnapshot[]> {
+    return this.deps.ranks.history(queue);
   }
 
   /**
@@ -156,9 +158,9 @@ export class PersonalService {
     return this.profileLoad.then((profile) => (profile ? structuredClone(profile) : null));
   }
 
-  /** The tier filter for a settings value: `fromRank` follows my rank (D-003). */
+  /** The tier filter for a settings value: `fromRank` follows my Solo/Duo rank (D-003). */
   tierFor(setting: Settings['filters']['tier']): Tier {
-    return tierForFilters(setting, this.profile?.rank ?? null, this.deps.supportedTiers);
+    return tierForFilters(setting, this.profile?.ranks.solo ?? null, this.deps.supportedTiers);
   }
 
   /** My mastery of a champion, for comfort hints only (D-019); null when I have none or it is unknown. */
@@ -234,13 +236,13 @@ export class PersonalService {
   private async loadProfile(): Promise<PersonalProfile | null> {
     try {
       const { profile } = this.deps;
-      const [me, rank, mastery] = await Promise.all([
+      const [me, ranks, mastery] = await Promise.all([
         profile.getMe(),
-        profile.getRank(),
+        profile.getRanks(),
         profile.getMastery(),
       ]);
-      this.profile = { me, rank, mastery, loadedAt: this.deps.clock.now().toISOString() };
-      await this.keepRank(rank);
+      this.profile = { me, ranks, mastery, loadedAt: this.deps.clock.now().toISOString() };
+      await this.keepRanks(ranks);
       this.profileFailed = false;
       this.emit();
     } catch (error) {
@@ -252,20 +254,25 @@ export class PersonalService {
 
   private async loadLastRank(): Promise<void> {
     try {
-      const stored = await this.deps.ranks.latest();
-      // The client may have answered first.
-      if (!stored || this.seen) return;
-      this.seen = stored;
-      this.emit();
+      let found = false;
+      for (const queue of RANKED_QUEUES) {
+        const stored = await this.deps.ranks.latest(queue);
+        // The client may have answered first.
+        if (!stored || this.seen[queue]) continue;
+        this.seen[queue] = stored;
+        found = true;
+      }
+      if (found) this.emit();
     } catch (error) {
       this.deps.logger.warn(SCOPE, 'Could not read my last seen rank', errorData(error));
     }
   }
 
-  private async keepRank(rank: Rank): Promise<void> {
-    this.seen = { rank, seenAt: this.deps.clock.now().toISOString() };
+  private async keepRanks(ranks: Ranks): Promise<void> {
+    const seenAt = this.deps.clock.now().toISOString();
+    this.seen = { solo: { rank: ranks.solo, seenAt }, flex: { rank: ranks.flex, seenAt } };
     try {
-      await this.deps.ranks.record(this.seen);
+      for (const queue of RANKED_QUEUES) await this.deps.ranks.record(queue, { rank: ranks[queue], seenAt });
     } catch (error) {
       this.deps.logger.warn(SCOPE, 'Could not save my rank', errorData(error));
     }
@@ -354,8 +361,9 @@ export class PersonalService {
     try {
       if (await this.deps.games.has(gameId)) return false;
       const detail = await this.deps.history.getGame(gameId);
-      const rankAfter = justEnded ? await this.readRank() : null;
-      const game = toStoredGame(detail, rankAfter);
+      const ranks = justEnded ? await this.readRanks() : null;
+      const queue = rankedQueue(detail.queueId);
+      const game = toStoredGame(detail, ranks && queue ? ranks[queue] : null);
       if (!game) {
         this.deps.logger.warn(SCOPE, 'A game has no participant for me; skipped', { gameId });
         return false;
@@ -369,13 +377,13 @@ export class PersonalService {
     }
   }
 
-  /** My rank right now, also kept as the current one; null when the client does not answer. */
-  private async readRank(): Promise<Rank | null> {
+  /** My ranks right now, also kept as the current ones; null when the client does not answer. */
+  private async readRanks(): Promise<Ranks | null> {
     try {
-      const rank = await this.deps.profile.getRank();
-      if (this.profile) this.profile = { ...this.profile, rank };
-      await this.keepRank(rank);
-      return rank;
+      const ranks = await this.deps.profile.getRanks();
+      if (this.profile) this.profile = { ...this.profile, ranks };
+      await this.keepRanks(ranks);
+      return ranks;
     } catch (error) {
       this.deps.logger.warn(SCOPE, 'Could not read my rank after a game', errorData(error));
       return null;

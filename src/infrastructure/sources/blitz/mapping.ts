@@ -219,6 +219,11 @@ export function mapBuilds(rows: BuildRow[], championId: ChampionId, role: Role):
       games: row.games,
       wins: row.wins,
     };
+    if (row.situationalItems) {
+      variant.situational = row.situationalItems
+        .map(({ itemId, games, wins, averageIndex }) => ({ itemId, games, wins, averageIndex }))
+        .sort(byGames);
+    }
     if (row.pick_rate !== undefined && row.pick_rate !== null) variant.pickRate = row.pick_rate;
     variants.push(variant);
   }

@@ -26,6 +26,14 @@ export function myPlayer(game: LiveGame): LivePlayer | null {
   return game.players.find((player) => player.isMe) ?? null;
 }
 
+/** My bot lane partner: the ADC, or the support when I am the ADC. */
+export function myPartner(game: LiveGame): LivePlayer | null {
+  const me = myPlayer(game);
+  if (!me) return null;
+  const role: Role = me.role === 'BOTTOM' ? 'UTILITY' : 'BOTTOM';
+  return game.players.find((p) => p.team === me.team && !p.isMe && p.role === role) ?? null;
+}
+
 /** One row per position, my team against theirs. Players without a position fill the free rows in order. */
 export function laneGold(game: LiveGame, items: Items): LaneGold[] {
   const myTeam = myPlayer(game)?.team ?? 'ORDER';
@@ -55,9 +63,18 @@ export function teamGoldDifference(game: LiveGame, items: Items): number {
 
 // ─── What I have bought ──────────────────────────────────────────────────────────────────────────────
 
+/** What the Tear items turn into by themselves; Data Dragon does not link them. */
+const EVOLVES_INTO: ReadonlyMap<ItemId, ItemId> = new Map([
+  [3003, 3040], // Archangel's Staff → Seraph's Embrace
+  [3004, 3042], // Manamune → Muramana
+  [3119, 3121], // Winter's Approach → Fimbulwinter
+]);
+
 /** An item counts as bought when I carry it or something it builds into. The support line counts as one. */
 export function hasItem(itemId: ItemId, owned: ReadonlySet<ItemId>, items: Items): boolean {
   if (owned.has(itemId)) return true;
+  const evolved = EVOLVES_INTO.get(itemId);
+  if (evolved !== undefined && owned.has(evolved)) return true;
   if (SUPPORT_ITEM_IDS.includes(itemId)) return SUPPORT_ITEM_IDS.some((id) => owned.has(id));
   return (items.get(itemId)?.into ?? []).some((next) => hasItem(next, owned, items));
 }

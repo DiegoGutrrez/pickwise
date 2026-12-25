@@ -202,6 +202,13 @@ export interface ItemSlotStats {
   options: ItemOptionStats[];
 }
 
+/** An item the build's players also buy, at any point of the game. */
+export interface SituationalItemStats extends Counts {
+  itemId: ItemId;
+  /** Its average place in the order of purchase, 0 for the first item. */
+  averageIndex: number;
+}
+
 /** Win rate split by game length (D-055); only when a source gives it. */
 export interface GameLengthStats {
   under25: Counts;
@@ -230,6 +237,8 @@ export interface BuildVariant extends Counts {
   /** The core path in buy order, usually boots and two items. */
   core: ItemSetStats[];
   slots: ItemSlotStats[];
+  /** Every other item bought with the build; absent when the source has no such list (D-138). */
+  situational?: SituationalItemStats[];
   byGameLength: GameLengthStats | null;
 }
 
@@ -375,7 +384,10 @@ export interface ChampSelectState {
   myCellId: number;
   myTeam: ChampSelectCell[];
   enemies: EnemyCell[];
-  bans: ChampionId[];
+  /** This champ select has a ban phase; some queues do not. */
+  hasBans: boolean;
+  /** Mine show one by one; the client gives the enemies' all at once, when the ban phase ends. */
+  bans: { myTeam: ChampionId[]; theirTeam: ChampionId[] };
   timerPhase: ChampSelectTimerPhase;
 }
 
@@ -404,7 +416,10 @@ export type RankedTier =
   | 'CHALLENGER';
 export type Division = 'I' | 'II' | 'III' | 'IV';
 
-/** Ranked Solo/Duo standing. `division` is null for unranked and Master+. */
+/** The queues with a rank of their own. */
+export type RankedQueue = 'solo' | 'flex';
+
+/** My standing in a ranked queue. `division` is null for unranked and Master+. */
 export interface Rank {
   tier: RankedTier;
   division: Division | null;
@@ -412,6 +427,8 @@ export interface Rank {
   wins: number;
   losses: number;
 }
+
+export type Ranks = Record<RankedQueue, Rank>;
 
 /** My rank as it was from a moment on, as read from the client. */
 export interface RankSnapshot {
@@ -497,8 +514,8 @@ export interface StoredGame {
   win: boolean;
   laneOpponentId: ChampionId | null;
   /**
-   * My rank right after the game, when Pickwise saw it: the LCU history has no LP per game, so the idle
-   * view's LP chart is built from these (ui-window.md, idle).
+   * My rank right after the game, in the game's own ranked queue, when Pickwise saw it: the LCU history has
+   * no LP per game, so the idle view's LP charts are built from these (ui-window.md, idle).
    */
   rankAfter: Rank | null;
   detail: GameDetail;

@@ -3,7 +3,14 @@
  * formats. No player names or Riot IDs.
  */
 import { z } from 'zod';
-import { championIdSchema, itemIdSchema, roleSchema, runeIdSchema } from './schemas';
+import {
+  championIdSchema,
+  itemIdSchema,
+  regionSchema,
+  roleSchema,
+  runeIdSchema,
+  tierSchema,
+} from './schemas';
 import { abilitySchema, itemGroupViewSchema, supportUpgradeViewSchema } from './view-models';
 
 const count = z.int().nonnegative();
@@ -19,7 +26,20 @@ const focusAxisSchema = z.enum([
   'lifeSteal',
   'abilityHaste',
 ]);
-export const needKindSchema = z.enum(['heal', 'burst', 'dive', 'cc', 'carry', 'engage', 'damage']);
+export const needKindSchema = z.enum([
+  'ad',
+  'ap',
+  'attacks',
+  'crit',
+  'heal',
+  'shields',
+  'tanks',
+  'burst',
+  'dive',
+  'cc',
+  'carry',
+  'mages',
+]);
 export type NeedKindDto = z.infer<typeof needKindSchema>;
 
 const lengthSchema = z.strictObject({ winRate: z.number(), games: z.number().nonnegative() });
@@ -42,16 +62,27 @@ export const inGameBuildSchema = z.strictObject({
 });
 export type InGameBuildView = z.infer<typeof inGameBuildSchema>;
 
+/** The enemy ahead of the rest behind a need. */
+const becauseSchema = z.strictObject({ championId: championIdSchema, kills: count, deaths: count });
+
 const slotOptionSchema = z.strictObject({
   itemId: itemIdSchema,
   winRate: rate,
   pickRate: rate,
-  /** The build's own item of this slot. */
+  /** The item of this place in my order: bought, or the next of the build. */
   own: z.boolean(),
-  /** What the item is for, when the rules know it. */
+  /** The later place my order gives this item, when it is one of its items. */
+  laterSlot: z.int().positive().nullable(),
+  /** The source has no figures for this place: a situational item of the build, with its general win rate. */
+  situational: z.boolean(),
+  /** The one to buy in this place: the build's own, or another with strong reasons (D-144). */
+  recommended: z.boolean(),
+  /** What this game asks for and the recommended item answers. */
   use: needKindSchema.nullable(),
-  /** This game asks for it. */
-  asked: z.boolean(),
+  /** The fed enemy it is for; null when it is for their whole team. */
+  because: becauseSchema.nullable(),
+  /** What it gains or loses in this game against an ordinary one, in points (D-145); null without a game. */
+  gamePoints: rate,
   bought: z.boolean(),
   /** It is the next item of the build. */
   next: z.boolean(),
@@ -64,18 +95,30 @@ export const inGamePlanSchema = z.strictObject({
     winRate: rate,
     bought: z.boolean(),
   }),
-  /** The upgrades of the support quest item, the most taken first; empty in other positions. */
+  /** The upgrades of the support quest item, the most taken first; empty in other positions and
+   * once I have taken one. */
   upgrades: z.array(supportUpgradeViewSchema),
   core: z.strictObject({
-    items: z.array(z.strictObject({ itemId: itemIdSchema, state: z.enum(['bought', 'next', 'later']) })),
+    items: z.array(
+      z.strictObject({
+        itemId: itemIdSchema,
+        state: z.enum(['bought', 'next', 'later']),
+        /** Boots this game asks for in place of the build's `insteadOf`, and why (D-145). */
+        use: needKindSchema.nullable(),
+        because: becauseSchema.nullable(),
+        insteadOf: itemIdSchema.nullable(),
+      }),
+    ),
     winRate: rate,
   }),
-  slots: z.array(z.strictObject({ slot: z.int().positive(), options: z.array(slotOptionSchema) })),
-  bought: count,
-  total: count,
-  goldToFinish: count,
-  /** Full items I carry that the build does not have. */
-  offPath: z.array(itemIdSchema),
+  slots: z.array(
+    z.strictObject({
+      slot: z.int().positive(),
+      /** `next`: the core is done and this is the place to fill. */
+      state: z.enum(['bought', 'next', 'later']),
+      options: z.array(slotOptionSchema),
+    }),
+  ),
 });
 export type InGamePlanView = z.infer<typeof inGamePlanSchema>;
 
@@ -95,7 +138,9 @@ export type InGameSkillsView = z.infer<typeof inGameSkillsSchema>;
 const evidenceSchema = z.strictObject({
   championId: championIdSchema,
   value: count,
-  unit: z.enum(['itemGold', 'assists', 'kills']),
+  /** `score`: kills, shown against the deaths. */
+  unit: z.enum(['itemGold', 'assists', 'kills', 'score']),
+  deaths: count,
   /** Place among their team by item gold; null for other units. */
   rank: z.int().positive().nullable(),
 });
@@ -109,11 +154,14 @@ export const inGameAdviceSchema = z.strictObject({
       /** Win rate impact in points (D-015). */
       impact: rate,
       games: z.number().nullable(),
-      reason: z.enum(['start', 'quest', 'build', 'choice', ...needKindSchema.options]),
+      /** `game`: better than the build's own in this game, for no single reason. */
+      reason: z.enum(['start', 'quest', 'build', 'choice', 'game', ...needKindSchema.options]),
       champions: z.array(evidenceSchema),
     })
     .nullable(),
-  /** My bot lane partner, named in some reasons. */
+  /** The share of the enemies' damage that is magic, 0 to 1: an estimate from their items (D-139). */
+  magicShare: rate,
+  /** The ally some reasons are about: the strongest one, or my bot lane partner until there is one. */
   partnerId: championIdSchema.nullable(),
   /** The next item of my build, when *Buy next* is something else. */
   buildNext: z.strictObject({ itemId: itemIdSchema, cost: count }).nullable(),
@@ -189,6 +237,8 @@ export const inGameViewSchema = z.strictObject({
   paused: z.boolean(),
   /** null until I know it (app started during the loading screen). */
   championId: championIdSchema.nullable(),
+  /** What the builds are about: my position, and the ranks and region their source really has. */
+  scope: z.strictObject({ role: roleSchema, tier: tierSchema, region: regionSchema }).nullable(),
   /** The builds are still on their way. */
   loading: z.boolean(),
   builds: z.array(inGameBuildSchema),

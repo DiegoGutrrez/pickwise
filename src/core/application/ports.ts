@@ -29,6 +29,8 @@ import type {
   Phase,
   QueryKind,
   Rank,
+  RankedQueue,
+  Ranks,
   RankSnapshot,
   Region,
   Role,
@@ -71,7 +73,8 @@ export interface LeagueClientPort {
 
 export interface PlayerProfilePort {
   getMe(): Promise<Me>;
-  getRank(): Promise<Rank>;
+  /** My rank in each ranked queue, read together. */
+  getRanks(): Promise<Ranks>;
   getMastery(): Promise<Mastery[]>;
 }
 
@@ -236,13 +239,13 @@ export interface SeenRank {
   seenAt: IsoDateTime;
 }
 
-/** Keeps how my rank changed over time, and when it was last seen (D-099, D-103). */
+/** Keeps how my rank in each queue changed over time, and when it was last seen (D-099, D-103, D-137). */
 export interface RankRepo {
-  latest(): Promise<SeenRank | null>;
+  latest(queue: RankedQueue): Promise<SeenRank | null>;
   /** Adds a point only when tier, division or LP differ from the latest one. */
-  record(seen: SeenRank): Promise<void>;
+  record(queue: RankedQueue, seen: SeenRank): Promise<void>;
   /** Oldest first. */
-  history(): Promise<RankSnapshot[]>;
+  history(queue: RankedQueue): Promise<RankSnapshot[]>;
 }
 
 export interface GamesRepo {

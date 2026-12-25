@@ -101,7 +101,6 @@ export function Screen({
                 champSelect && !showBuild && (champSelect.loading.counters || champSelect.loading.duos),
               ) || Boolean(showBuild && build?.loading)
             }
-            showRows={Boolean(champSelect) && !showBuild && !settingsOpen}
             step={step}
             reachable={build ? ['picks', 'build'] : [step]}
             onStep={openStep}

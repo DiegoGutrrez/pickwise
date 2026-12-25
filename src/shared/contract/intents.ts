@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { idleModeSchema, idleRoleSchema } from './idle';
 import {
   blindSortSchema,
   championIdSchema,
@@ -73,7 +74,9 @@ export const INTENTS = {
     result: noResult,
   },
   /** Idle: the position its blocks are about; my most played one goes back to following it (D-114). */
-  selectIdleRole: { payload: z.strictObject({ role: roleSchema }), result: noResult },
+  selectIdleRole: { payload: z.strictObject({ role: idleRoleSchema }), result: noResult },
+  /** Idle: the game mode its blocks are about (D-137). */
+  selectIdleMode: { payload: z.strictObject({ mode: idleModeSchema }), result: noResult },
   /** Focus a candidate in the matchup panel; null clears it. */
   focusCandidate: { payload: z.strictObject({ championId: championIdSchema.nullable() }), result: noResult },
   /** Put a champion in a personal list, or take it out with null (D-012, D-051). */

@@ -63,6 +63,13 @@ export const teamSlotViewSchema = z.strictObject({
 });
 export type TeamSlotView = z.infer<typeof teamSlotViewSchema>;
 
+export const banViewSchema = z.strictObject({
+  championId: championIdSchema,
+  /** Played in my position, so my lists miss it: it keeps its colour (D-140). */
+  inMyRole: z.boolean(),
+});
+export type BanView = z.infer<typeof banViewSchema>;
+
 /** A row of the counters, duos or blind list. */
 export const listRowViewSchema = z.strictObject({
   championId: championIdSchema,
@@ -141,6 +148,8 @@ export type PersonalListsView = z.infer<typeof personalListsViewSchema>;
 export const champSelectViewSchema = z.strictObject({
   enemyTeam: z.array(teamSlotViewSchema),
   myTeam: z.array(teamSlotViewSchema),
+  /** The bans of each team so far; null when this queue has no bans. */
+  bans: z.strictObject({ enemy: z.array(banViewSchema), ally: z.array(banViewSchema) }).nullable(),
   myRole: roleSchema,
   /** The role my duo plays. */
   duoRole: roleSchema,
@@ -233,8 +242,8 @@ export const supportUpgradeViewSchema = z.strictObject({
   aim: z.enum(['survive', 'protect', 'poke', 'chase', 'focus']),
   /** Its share among the upgrades, 0 to 1; null when no source gives it. */
   share: z.number().min(0).max(1).nullable(),
-  /** In game: I carry it, or the quest is done and it is the most taken. */
-  state: z.enum(['bought', 'next', 'later']),
+  /** `next`, in game: the quest is done and it is the most taken. */
+  state: z.enum(['next', 'later']),
 });
 export type SupportUpgradeView = z.infer<typeof supportUpgradeViewSchema>;
 

@@ -4,6 +4,7 @@
  */
 import https from 'node:https';
 import type { LiveGamePort, Logger } from '../../core/application/ports';
+import { championMemory } from './champions';
 import { mapLiveGame } from './mapping';
 import { allGameDataSchema } from './schemas';
 
@@ -47,15 +48,23 @@ const hasPlayers = (body: unknown): boolean =>
 
 export function createLiveGame(options: {
   logger: Logger;
+  /** Data Dragon's champions, to tell them from what a disguise shows (D-142). */
+  champions: () => Promise<readonly { key: string }[]>;
   fetch?: LiveFetch;
   pollMs?: number;
 }): LiveGamePort {
-  const { logger, fetch = fetchAllGameData, pollMs = LIVE_POLL_MS } = options;
+  const { logger, champions, fetch = fetchAllGameData, pollMs = LIVE_POLL_MS } = options;
   return {
     watch(listener) {
       let stopped = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
       let warned = false;
+      const keys = new Set<string>();
+      champions().then(
+        (list) => list.forEach(({ key }) => keys.add(key.toLowerCase())),
+        () => logger.warn('live', 'no champion list: disguises show as they look'),
+      );
+      const championsOf = championMemory((key) => keys.has(key.toLowerCase()));
       const poll = async () => {
         let body: unknown;
         try {
@@ -70,7 +79,7 @@ export function createLiveGame(options: {
           warned = true;
           logger.warn('live', 'unexpected live data format', { issues: parsed.error.issues.length });
         }
-        listener(parsed?.success ? mapLiveGame(parsed.data) : null);
+        listener(parsed?.success ? mapLiveGame(parsed.data, championsOf(parsed.data.allPlayers)) : null);
         if (!stopped) timer = setTimeout(() => void poll(), pollMs);
       };
       void poll();

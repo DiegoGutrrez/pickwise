@@ -2,7 +2,14 @@
  * What the idle view needs and nobody else keeps: my stored games (read again only when they change), the
  * lobby and the queue of the client, and the patch trends (asked only while idle, through the data cache).
  */
-import { DEFAULT_ROLE, detailsNeeded, mainRole, patchTrends } from '../../domain/idle';
+import {
+  DEFAULT_ROLE,
+  detailsNeeded,
+  type GameMode,
+  mainRole,
+  patchTrends,
+  type RoleChoice,
+} from '../../domain/idle';
 import type {
   ChampionListEntry,
   ClientStatus,
@@ -10,6 +17,7 @@ import type {
   LobbyInfo,
   MatchSearch,
   Phase,
+  RankedQueue,
   RankSnapshot,
   Role,
   SourceId,
@@ -53,12 +61,14 @@ export interface TrendRequest {
 export class IdleSession {
   private summaries: StoredGameSummary[] = [];
   private games: StoredGame[] = [];
-  private ranks: RankSnapshot[] = [];
+  private ranks: Record<RankedQueue, RankSnapshot[]> = { solo: [], flex: [] };
   private lobby: LobbyInfo | null = null;
   private search: { since: string | null; estimatedS: number | null } | null = null;
   private endedGameId: number | null = null;
   /** The position picked by hand, until the app closes; null follows the one I play most. */
-  private selected: Role | null = null;
+  private selected: RoleChoice | null = null;
+  /** The game mode picked, until the app closes (D-137). */
+  private mode: GameMode = 'all';
   private trends: IdleTrends | null = null;
   private trendsLoading = false;
   private trendRequest: TrendRequest | null = null;
@@ -128,7 +138,7 @@ export class IdleSession {
   }
 
   /** Shows another position; picking the one I play most goes back to following it (D-114). */
-  selectRole(role: Role): Promise<void> {
+  selectRole(role: RoleChoice): Promise<void> {
     const next = role === (mainRole(this.summaries) ?? DEFAULT_ROLE) ? null : role;
     if (next === this.selected) return Promise.resolve();
     this.selected = next;
@@ -136,9 +146,16 @@ export class IdleSession {
     return this.loadGames();
   }
 
-  /** The position the trends are about: the one the view shows (D-102, D-114). */
+  /** Shows the games of another mode (D-137). */
+  selectMode(mode: GameMode): Promise<void> {
+    if (mode === this.mode) return Promise.resolve();
+    this.mode = mode;
+    return this.loadGames();
+  }
+
+  /** The position the trends are about: the one the view shows, else the one I play most (D-102, D-114). */
   get trendRole(): Role {
-    return this.selected ?? mainRole(this.summaries) ?? DEFAULT_ROLE;
+    return (this.selected === 'ALL' ? null : this.selected) ?? mainRole(this.summaries) ?? DEFAULT_ROLE;
   }
 
   /** Asks again for the current list of my position. The support one is refreshed with the app's own lists. */
@@ -158,11 +175,12 @@ export class IdleSession {
       search: this.search,
       endedGameId: this.endedGameId,
       selectedRole: this.selected,
+      mode: this.mode,
       summaries: this.summaries,
       games: this.games,
       rankHistory: this.ranks,
       profile: this.deps.personal.getProfile(),
-      lastRank: this.deps.personal.lastRank(),
+      lastRanks: this.deps.personal.lastRanks(),
       // Those of the position left behind are not shown while the new ones are asked for.
       trends: this.trends?.role === this.trendRole ? this.trends : null,
       trendsLoading: this.trendsLoading,
@@ -174,10 +192,17 @@ export class IdleSession {
     while (this.gamesDirty) {
       this.gamesDirty = false;
       const summaries = await this.deps.personal.gameSummaries();
-      const limit = detailsNeeded(summaries, this.selected ?? mainRole(summaries), RECENT_ROWS);
+      const limit = detailsNeeded(
+        summaries,
+        { mode: this.mode, role: this.selected ?? mainRole(summaries) ?? DEFAULT_ROLE },
+        RECENT_ROWS,
+      );
       this.games = await this.deps.personal.recentGames(limit);
       this.summaries = summaries;
-      this.ranks = await this.deps.personal.rankHistory();
+      this.ranks = {
+        solo: await this.deps.personal.rankHistory('solo'),
+        flex: await this.deps.personal.rankHistory('flex'),
+      };
       this.deps.onChange();
     }
   }

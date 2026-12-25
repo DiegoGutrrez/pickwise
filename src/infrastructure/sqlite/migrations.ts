@@ -111,4 +111,14 @@ export const MIGRATIONS: readonly Migration[] = [
       DROP TABLE last_rank;
     `,
   },
+  {
+    version: 4,
+    name: 'rank of each queue',
+    sql: `
+      -- D-137: the history so far is Solo/Duo's. Flex games had been stored with the Solo/Duo rank after them,
+      -- which nothing read: it is not their rank.
+      ALTER TABLE rank_history ADD COLUMN queue TEXT NOT NULL DEFAULT 'solo' CHECK (queue IN ('solo', 'flex'));
+      UPDATE my_game SET rank_after_json = NULL WHERE queue_id = 440;
+    `,
+  },
 ];

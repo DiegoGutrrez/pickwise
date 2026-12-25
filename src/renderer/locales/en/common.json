@@ -49,7 +49,6 @@
       "other": "Custom or event"
     },
     "rank": {
-      "title": "Your rank",
       "UNRANKED": "Unranked",
       "IRON": "Iron",
       "BRONZE": "Bronze",
@@ -61,18 +60,16 @@
       "MASTER": "Master",
       "GRANDMASTER": "Grandmaster",
       "CHALLENGER": "Challenger",
-      "lp": "{{lp}} LP",
-      "toNext": ", {{lp}} to",
-      "record": "Ranked Solo/Duo: {{wins}} wins, {{losses}} losses"
+      "lp": "{{lp}} LP"
     },
     "chart": {
-      "title": "LP history",
-      "empty": "This fills up as your Solo/Duo rank changes.",
+      "title": "{{queue}} LP history",
+      "empty": "This fills up as your {{queue}} rank changes.",
       "label": "LP history of {{count}} points, from {{from}} to {{to}}",
       "as": "as {{champion}}"
     },
     "stats": {
-      "title": "Your {{role}} stats",
+      "title": "Your <mode>{{mode}}</mode> {{role}} stats",
       "games_one": "Last game",
       "games_other": "Last {{count}} games",
       "compared": "{{games}}, against your {{count}} before them",
@@ -90,8 +87,7 @@
       "wardsCleared": "Wards cleared per game",
       "csPerMin": "CS per minute",
       "damageShare": "Damage share",
-      "goldPerMin": "Gold per minute",
-      "emptyRole": "No {{role}} games stored yet."
+      "goldPerMin": "Gold per minute"
     },
     "recent": {
       "sync": {
@@ -122,10 +118,10 @@
       "unknown": "Not clear",
       "lpLabel": "LP",
       "noLp": "–",
-      "titleRole_one": "Last {{role}} game",
-      "titleRole_other": "Last {{count}} {{role}} games",
-      "titleRoleEmpty": "Last {{role}} games",
-      "emptyRole": "No {{role}} games stored yet."
+      "inMode": "{{mode}}, {{when}}",
+      "title_one": "Last <mode>{{mode}}</mode> {{role}} game",
+      "title_other": "Last {{count}} <mode>{{mode}}</mode> {{role}} games",
+      "titleEmpty": "Last <mode>{{mode}}</mode> {{role}} games"
     },
     "when": {
       "now": "just now",
@@ -167,27 +163,37 @@
       "points": "points"
     },
     "champions": {
-      "title": "Your {{role}} champions",
+      "title": "Your <mode>{{mode}}</mode> {{role}} champions",
       "note": "From the games Pickwise has stored.",
       "games_one": "{{count}} game",
       "games_other": "{{count}} games",
       "mastery": "mastery {{level}}",
-      "favorite": "favorite",
-      "emptyRole": "No {{role}} games stored yet."
+      "favorite": "favorite"
     },
     "matchups": {
-      "title": "Your matchups",
+      "title": "Your <mode>{{mode}}</mode> matchups",
       "note": "From the games Pickwise has stored, at least 4 each.",
       "best": "You win most against",
       "worst": "You lose most against",
       "won": "{{rate}}% won",
       "record": "{{wins}}–{{losses}}",
-      "emptyRole": "No enemy faced 4 times yet as {{role}}."
+      "empty": "No enemy faced 4 times in your {{scope}} games yet."
     },
     "positions": {
       "title": "Your positions",
-      "auto": "Auto"
-    }
+      "auto": "Auto",
+      "all": "All positions",
+      "allShort": "All"
+    },
+    "modes": {
+      "title": "Your game modes",
+      "solo": "Solo/Duo",
+      "flex": "Flex",
+      "draft": "Draft",
+      "swift": "Swiftplay",
+      "all": "All modes"
+    },
+    "noGames": "No {{scope}} games stored yet."
   },
   "tier": {
     "ALL": "All ranks",
@@ -251,7 +257,6 @@
       "game": "In game"
     },
     "paused": "live data paused",
-    "rowsPerList": "Rows per list",
     "settings": "Settings",
     "patch": "Patch {{patch}}",
     "patchUnknown": "Patch not known yet",
@@ -304,6 +309,11 @@
     "bestPicks": "Best picks",
     "you": "You",
     "hovering": "hovering",
+    "bans": {
+      "enemy": "Enemy bans",
+      "ally": "Your team’s bans",
+      "banned": "{{name}}, banned"
+    },
     "notPicked": "{{role}}: not picked",
     "roleGuessed": "{{role}}, guessed",
     "roleManual": "{{role}}, set by you",
@@ -667,8 +677,8 @@
       "iconsDesc": "One small icon per badge, meaning on hover",
       "wordsPreview": "hot · real counter",
       "iconsPreview": "🔥🎯⭐",
-      "rows": "Rows per list",
-      "rowsDesc": "Between 3 and 25. The header of champ select has quick buttons for 6, 10 and 15.",
+      "rows": "Rows in Best synergies",
+      "rowsDesc": "Between 3 and 25. The other lists show every champion.",
       "sort": "Counters sorted by",
       "winRate": "Win rate",
       "winRateDesc": "The champion's win rate in this matchup",
@@ -787,7 +797,6 @@
     "share": "{{share}}% take it",
     "shareTip": "Share among the five upgrades, in this champion's games",
     "state": {
-      "bought": "bought",
       "next": "next"
     },
     "aim": {
@@ -854,21 +863,25 @@
       "bought": "bought",
       "next": "next"
     },
-    "progress": "{{bought}} of {{total}} bought · <b>{{gold}}</b> gold to finish",
-    "offPath": "off this path: {{items}}",
     "startsWith": "Starts with {{list}}.",
-    "inBuild": "In this build",
-    "inBuildNext": "In this build · next",
-    "boughtOption": "Bought",
-    "thisGame": "this game",
+    "laterSlot": "{{slot}}th in this build",
+    "situational": "Situational",
+    "situationalTip": "Bought late with this build. The win rate is for any point of the game.",
+    "pickTip": "{{share}}% buy it here",
+    "because": "{{use}}: {{champion}} {{kills}}/{{deaths}}",
     "use": {
+      "ad": "Against AD",
+      "ap": "Against AP",
+      "attacks": "Against attacks",
+      "crit": "Against crits",
       "heal": "Against healing",
+      "shields": "Against shields",
+      "tanks": "Against tanks",
       "burst": "Against burst",
       "dive": "Against dive",
       "cc": "Against crowd control",
-      "carry": "With an auto-attack carry",
-      "engage": "To engage or run",
-      "damage": "For more damage"
+      "carry": "For your attackers",
+      "mages": "For your mages"
     },
     "skills": "Skill order",
     "skillGrid": "Skill per level: {{sequence}}",
@@ -884,33 +897,52 @@
       "quest": "Quest done",
       "choice": "Your choice",
       "build": "Next in your build",
+      "game": "This game",
+      "ad": "Armor",
+      "ap": "Magic resist",
+      "attacks": "Anti-attacks",
+      "crit": "Anti-crit",
       "heal": "Anti-heal",
-      "burst": "Shield",
+      "shields": "Shield breaker",
+      "tanks": "Tank killer",
+      "burst": "Anti-burst",
       "dive": "Protect {{partner}}",
-      "cc": "Cleanse",
+      "cc": "Anti-CC",
       "carry": "Boost {{partner}}",
-      "engage": "Engage",
-      "damage": "Damage"
+      "mages": "Boost your mages"
     },
     "effect": {
       "start": "Starts the support quest",
       "quest": "<b>Free</b>: your support item's upgrade",
       "choice": "Not in your build: you picked it",
       "build": "Next in your build path",
-      "heal": "Cuts their healing by <b>40%</b>",
-      "burst": "A shield for the <b>whole team</b> in fights",
-      "dive": "Takes part of the <b>damage {{partner}} gets</b>",
-      "cc": "Removes <b>crowd control</b> from an ally",
+      "game": "Better here than your build's own",
+      "ad": "<b>{{physical}}%</b> of their damage is physical",
+      "ap": "<b>{{magic}}%</b> of their damage is magic",
+      "attacks": "They hit you mostly with <b>basic attacks</b>",
+      "crit": "They build a lot of <b>critical strike</b>",
+      "heal": "Cuts healing by <b>40%</b>",
+      "shields": "Cuts their <b>shields</b>",
+      "tanks": "They have more <b>health and resistances</b> than usual",
+      "burst": "Helps you <b>survive their burst</b>",
+      "dive": "Absorbs part of the <b>damage to {{partner}}</b>",
+      "cc": "Gets you or an ally out of <b>crowd control</b>",
       "carry": "<b>Attack speed and damage</b> for {{partner}}",
-      "engage": "<b>Speeds up</b> your team",
-      "damage": "Marks enemies for <b>extra damage</b>"
+      "mages": "<b>More magic damage</b> for your team"
     },
     "line": {
+      "ad": "Deals physical damage",
+      "ap": "Deals magic damage",
+      "attacks": "Hits with basic attacks",
+      "crit": "Hits with critical strikes",
       "heal": "Heals a lot",
+      "shields": "Shields a lot",
+      "tanks": "Hard to kill",
       "burst": "Can burst you down",
       "dive": "Jumps on your back line",
       "cc": "Has hard crowd control",
-      "carry": "Attacks all game"
+      "carry": "Attacks all game",
+      "mages": "Deals magic damage"
     },
     "inItems": "in items, {{rank}}",
     "rank": {
@@ -922,23 +954,23 @@
     },
     "unit": {
       "assists": "assists",
-      "kills": "kills"
+      "kills": "kills",
+      "score": "kills / deaths"
     },
     "ward": "<b>No Control Ward</b> in your inventory. Buy one too, {{gold}} gold.",
     "fitsTitle": "Fits this game",
-    "fitsSub": "· from their champions and items",
     "fitsBetter": "{{name}} fits better",
     "fitsHas": "It has {{items}}; yours has {{own}}.",
     "none": "none",
     "follow": "Follow it",
-    "fitsAlready": "Your build, <b>{{name}}</b>, already has {{matched}} of the {{total}} items this game asks for.",
+    "fitsAlready": "Your build, <b>{{name}}</b>, already has <b>{{matched}} of {{total}}</b>",
     "orFollow": "Or follow your build: {{name}}",
     "orFollowSub": "The next item of {{build}}, no swap",
     "tipImpact": "Impact {{impact}}: win rate after buying it minus before, {{tier}} {{region}}.",
     "tipGames": "Item stats from {{games}} {{champion}} games.",
     "lanes": "Gold by lane",
     "lanesSub": "items, you minus them",
-    "tipLane": "<b>{{mine}}</b> ≈ {{mineGold}} vs <b>{{theirs}}</b> ≈ {{theirGold}} in items",
+    "tipLane": "<b>{{theirs}}</b> ≈ {{theirGold}} vs <b>{{mine}}</b> ≈ {{mineGold}} in items",
     "tipLaneText": "An estimate from item prices: the game does not share anyone else's gold.",
     "chart": "Gold difference",
     "chartEmpty": "The chart starts with the first minute.",
@@ -969,6 +1001,9 @@
     "takenThem": "Taken by them at {{time}}",
     "up": "up",
     "alive": "alive now",
-    "at": "at {{time}}"
+    "at": "at {{time}}",
+    "betterHere": "Better this game",
+    "gameTip": "This game: {{points}} points against an ordinary one",
+    "insteadOf": "Instead of {{name}}"
   }
 }

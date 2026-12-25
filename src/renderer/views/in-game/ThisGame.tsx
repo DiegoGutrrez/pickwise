@@ -14,15 +14,20 @@ const BOLD = { b: <b /> };
 type Reason = NonNullable<InGameAdviceView['next']>['reason'];
 
 /** The words for a reason: its tag and effect, naming my ADC where they are about them. */
-function useReason(partnerId: number | null) {
+function useReason({ partnerId, magicShare }: InGameAdviceView) {
   const { t } = useTranslation();
   const data = useGameData();
+  const magic = Math.round((magicShare ?? 0) * 100);
   const partner = partnerId === null ? t('inGame.yourAdc') : data.championName(partnerId);
   return {
     partner,
     tag: (reason: Reason) => t(`inGame.tag.${reason}`, { partner }),
     effect: (reason: Reason) => (
-      <Trans i18nKey={`inGame.effect.${reason}`} values={{ partner }} components={BOLD} />
+      <Trans
+        i18nKey={`inGame.effect.${reason}`}
+        values={{ partner, magic, physical: 100 - magic }}
+        components={BOLD}
+      />
     ),
   };
 }
@@ -104,7 +109,7 @@ function Advice({ state, view, advice }: { state: AppState; view: InGameView; ad
   const data = useGameData();
   const intent = useIntent();
   const hover = useHover();
-  const reason = useReason(advice.partnerId);
+  const reason = useReason(advice);
   const { next, fits, buildNext } = advice;
   const selected = view.builds.find((build) => build.key === view.selectedBuildKey);
   const buildName = (build: InGameView['builds'][number]) => build.name ?? data.runeName(build.keystoneId);
@@ -197,9 +202,7 @@ function Advice({ state, view, advice }: { state: AppState; view: InGameView; ad
 
       {(fits || rows.length > 0 || buildNext) && (
         <div className="ig-sec">
-          <h3>
-            {t('inGame.fitsTitle')} <span className="ig-sub">{t('inGame.fitsSub')}</span>
-          </h3>
+          <h3>{t('inGame.fitsTitle')}</h3>
           <div className="ig-rows">
             {fits &&
               (fits.followed
@@ -243,15 +246,17 @@ function Advice({ state, view, advice }: { state: AppState; view: InGameView; ad
               <button
                 key={item.itemId}
                 type="button"
-                className="ig-row"
+                className={`ig-row asks t-${item.need}`}
                 onClick={() => intent('pinItem', { itemId: item.itemId })}
                 {...hover(tip(item.itemId, item.need, item.impact, item.games))}
               >
                 <Item id={item.itemId} title={false} />
                 <span className="ig-rw">
-                  <span className="ig-rn">{data.itemName(item.itemId)}</span>
+                  <span className="ig-rh">
+                    <span className="ig-rn">{data.itemName(item.itemId)}</span>
+                    <span className="ig-tg">{reason.tag(item.need)}</span>
+                  </span>
                   <span className="ig-rm">
-                    <span className={`ig-tg t-${item.need}`}>{reason.tag(item.need)}</span>
                     {item.championIds.map((id) => (
                       <Champion key={id} id={id} />
                     ))}
@@ -260,11 +265,6 @@ function Advice({ state, view, advice }: { state: AppState; view: InGameView; ad
                 </span>
                 <span className="ig-num">
                   <span className="ig-cost">{formatCount(item.cost)}</span>
-                  {item.impact !== null && (
-                    <span className={`ig-imp ${item.impact >= 0 ? 'up' : 'down'}`}>
-                      {percent(item.impact)}
-                    </span>
-                  )}
                 </span>
               </button>
             ))}
@@ -296,7 +296,8 @@ function Advice({ state, view, advice }: { state: AppState; view: InGameView; ad
 function Evidence({ evidence, reason }: { evidence: EvidenceView; reason: Reason }) {
   const { t } = useTranslation();
   const data = useGameData();
-  const { championId, value, unit, rank } = evidence;
+  const { championId, value, unit, deaths, rank } = evidence;
+  const shown = unit === 'itemGold' ? formatCompact(value) : unit === 'score' ? `${value}/${deaths}` : value;
   return (
     <div className="ig-evr">
       <Champion id={championId} />
@@ -305,7 +306,7 @@ function Evidence({ evidence, reason }: { evidence: EvidenceView; reason: Reason
         <span>{t(`inGame.line.${reason as 'heal'}`)}</span>
       </span>
       <span className="ig-nv">
-        <span className="ig-v">{unit === 'itemGold' ? formatCompact(value) : value}</span>
+        <span className="ig-v">{shown}</span>
         <span className="ig-k">
           {unit === 'itemGold'
             ? t('inGame.inItems', { rank: t(`inGame.rank.${(rank ?? 1) as 1}`) })

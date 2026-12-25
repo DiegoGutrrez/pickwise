@@ -8,6 +8,7 @@ import type {
   GameParticipant,
   ItemId,
   Rank,
+  RankedQueue,
   Role,
   RankedTier,
   Tier,
@@ -143,6 +144,14 @@ export const RECORD_QUEUE_IDS: readonly number[] = [400, 420, 440, 480, 490];
 
 /** Anything shorter is a remake, not a game (D-085). */
 export const RECORD_MIN_DURATION_S = 300;
+
+const RANKED_QUEUE_IDS: Record<RankedQueue, number> = { solo: 420, flex: 440 };
+
+/** The ladder a game moves; null for a queue without one. */
+export function rankedQueue(queueId: number): RankedQueue | null {
+  if (queueId === RANKED_QUEUE_IDS.solo) return 'solo';
+  return queueId === RANKED_QUEUE_IDS.flex ? 'flex' : null;
+}
 
 /** Whether a stored game counts in "vs X: W-L" for a role: a counted queue, not a remake, and me in that role. */
 export function countsForRecord(

@@ -11,7 +11,7 @@ export function InGameView({ state, view }: { state: AppState; view: View }) {
   return (
     <main className={`ig${view.paused ? ' is-lost' : ''}`}>
       <section className="ig-plan" aria-label={t('inGame.planLabel')}>
-        <Plan state={state} view={view} />
+        <Plan view={view} />
       </section>
       <section className="ig-band" aria-label={t('inGame.boardLabel')}>
         <Board board={view.board} />

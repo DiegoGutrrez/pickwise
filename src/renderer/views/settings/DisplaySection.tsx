@@ -31,7 +31,7 @@ export function DisplaySection({ state }: { state: AppState }) {
         ]}
       />
       <SettingRow title={t('settings.display.rows')} description={t('settings.display.rowsDesc')}>
-        {/* Keyed by the value, so a change from the header buttons restarts the draft. */}
+        {/* Keyed by the value, so a change from outside restarts the draft. */}
         <RowsInput
           key={rowsPerList}
           value={rowsPerList}

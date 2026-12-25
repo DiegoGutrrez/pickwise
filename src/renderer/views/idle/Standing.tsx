@@ -1,41 +1,33 @@
-/** The chart of my Solo/Duo LP over time, with my rank and my positions beside it. */
+/** My rank with its LP over time, and beside it what the view can be filtered by: modes and positions (D-137). */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { IdleRank, IdleView } from '../../../shared/contract';
 import { useEnv, useGameData } from '../../app/environment';
 import { useTip } from '../../components/overlays';
-import { formatRate, tone } from '../../lib/format';
 import { LineIcon } from './bits';
+import { Modes } from './Modes';
 import { Positions } from './Positions';
 import { divisionName, signed, when } from './text';
 
 export function Standing({ idle }: { idle: IdleView }) {
   const { t } = useTranslation();
-  const { assets } = useEnv();
-  const { chart, chartLines, rank } = idle;
-  const drawn = chart.length >= 2;
+  const { chart, chartLines, ladder, rank } = idle;
+  const queue = t(`idle.modes.${ladder}`);
   return (
-    <div className={`idle-blk idle-standing${rank ? '' : ' alone'}`}>
+    <div className="idle-blk idle-standing">
       <div>
         <h2>
           <LineIcon name="chart" />
-          {t('idle.chart.title')}
+          {t('idle.chart.title', { queue })}
         </h2>
-        {drawn ? (
+        {rank && <Rank rank={rank} />}
+        {chart.length >= 2 ? (
           <LpChart points={chart} lines={chartLines} />
         ) : (
-          <p className="idle-empty">{t('idle.chart.empty')}</p>
+          <p className="idle-empty">{t('idle.chart.empty', { queue })}</p>
         )}
       </div>
-      {rank && (
-        <div>
-          <h2>
-            <img className="idle-hi" src={assets.rankCrest(rank.tier)} alt="" />
-            {t('idle.rank.title')}
-          </h2>
-          <Rank rank={rank} />
-        </div>
-      )}
+      <Modes modes={idle.modes} />
       <Positions positions={idle.positions} />
     </div>
   );
@@ -44,43 +36,13 @@ export function Standing({ idle }: { idle: IdleView }) {
 function Rank({ rank }: { rank: IdleRank }) {
   const { t } = useTranslation();
   const { assets } = useEnv();
-  const games = rank.wins + rank.losses;
   const ranked = rank.tier !== 'UNRANKED';
   return (
-    <>
-      <div className="idle-rankhead">
-        {ranked && <img className="idle-emblem" src={assets.emblem(rank.tier)} alt="" />}
-        <div className="idle-rank">
-          <span className="idle-tier">{divisionName(t, rank.tier, rank.division)}</span>
-          {ranked && (
-            <span className="idle-lp">
-              <b>{t('idle.rank.lp', { lp: rank.lp })}</b>
-              {rank.next && (
-                <>
-                  {t('idle.rank.toNext', { lp: rank.next.lp })}
-                  <img className="idle-crest" src={assets.rankCrest(rank.next.tier)} alt="" />
-                  {divisionName(t, rank.next.tier, rank.next.division)}
-                </>
-              )}
-            </span>
-          )}
-        </div>
-      </div>
-      {rank.next && (
-        <div className="idle-lpbar" aria-hidden="true">
-          <i style={{ width: `${String(Math.min(100, Math.max(0, rank.lp)))}%` }} />
-        </div>
-      )}
-      {games > 0 && (
-        <p className="idle-record">
-          {t('idle.rank.record', { wins: rank.wins, losses: rank.losses })},{' '}
-          <span className={`wr ${tone((100 * rank.wins) / games)}`}>
-            {formatRate((100 * rank.wins) / games)}
-            <small>{t('format.percentSign')}</small>
-          </span>
-        </p>
-      )}
-    </>
+    <div className="idle-rank">
+      {ranked && <img className="idle-emblem" src={assets.emblem(rank.tier)} alt="" />}
+      <span className="idle-tier">{divisionName(t, rank.tier, rank.division)}</span>
+      {ranked && <b>{t('idle.rank.lp', { lp: rank.lp })}</b>}
+    </div>
   );
 }
 

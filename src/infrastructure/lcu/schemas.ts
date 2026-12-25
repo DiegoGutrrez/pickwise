@@ -94,6 +94,8 @@ const rankedEntrySchema = z.object({
   losses: int.default(0),
 });
 
+export type RankedEntryJson = z.infer<typeof rankedEntrySchema>;
+
 export const rankedStatsSchema = z.object({
   queueMap: z.record(z.string(), rankedEntrySchema).default({}),
 });

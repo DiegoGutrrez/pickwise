@@ -27,6 +27,7 @@ import type {
   HealthStatus,
   MatchupNote,
   Rank,
+  RankedQueue,
   RankSnapshot,
   Role,
   Settings,
@@ -206,33 +207,35 @@ export class SqliteRankRepo implements RankRepo {
     private readonly logger?: Logger,
   ) {}
 
-  latest(): Promise<SeenRank | null> {
-    return settle(() => this.readLatest());
+  latest(queue: RankedQueue): Promise<SeenRank | null> {
+    return settle(() => this.readLatest(queue));
   }
 
-  record(seen: SeenRank): Promise<void> {
+  record(queue: RankedQueue, seen: SeenRank): Promise<void> {
     return settle(() => {
-      const last = this.readLatest();
+      const last = this.readLatest(queue);
       const json = JSON.stringify(seen.rank);
       if (last && samePlace(last.rank, seen.rank)) {
         this.db
           .prepare(
-            'UPDATE rank_history SET rank_json = ?, seen_at = ? WHERE id = (SELECT MAX(id) FROM rank_history)',
+            `UPDATE rank_history SET rank_json = ?, seen_at = ?
+             WHERE id = (SELECT MAX(id) FROM rank_history WHERE queue = ?)`,
           )
-          .run(json, seen.seenAt);
+          .run(json, seen.seenAt, queue);
         return;
       }
       this.db
-        .prepare('INSERT INTO rank_history (rank_json, since_at, seen_at) VALUES (?, ?, ?)')
-        .run(json, seen.seenAt, seen.seenAt);
+        .prepare('INSERT INTO rank_history (queue, rank_json, since_at, seen_at) VALUES (?, ?, ?, ?)')
+        .run(queue, json, seen.seenAt, seen.seenAt);
     });
   }
 
-  history(): Promise<RankSnapshot[]> {
+  history(queue: RankedQueue): Promise<RankSnapshot[]> {
     return settle(() =>
       selectAll<{ rank_json: string; since_at: string }>(
         this.db,
-        'SELECT rank_json, since_at FROM rank_history ORDER BY id',
+        'SELECT rank_json, since_at FROM rank_history WHERE queue = ? ORDER BY id',
+        queue,
       ).flatMap((row) => {
         const rank = parseJson<Rank>(row.rank_json, this.logger, 'rank_history');
         return rank ? [{ rank, at: row.since_at }] : [];
@@ -240,10 +243,11 @@ export class SqliteRankRepo implements RankRepo {
     );
   }
 
-  private readLatest(): SeenRank | null {
+  private readLatest(queue: RankedQueue): SeenRank | null {
     const row = selectOne<{ rank_json: string; seen_at: string }>(
       this.db,
-      'SELECT rank_json, seen_at FROM rank_history ORDER BY id DESC LIMIT 1',
+      'SELECT rank_json, seen_at FROM rank_history WHERE queue = ? ORDER BY id DESC LIMIT 1',
+      queue,
     );
     if (!row) return null;
     const rank = parseJson<Rank>(row.rank_json, this.logger, 'rank_history');

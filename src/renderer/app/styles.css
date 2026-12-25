@@ -585,6 +585,70 @@
   .slot.is-empty .pos {
     opacity: 0.4;
   }
+  /* The bans, level with the portraits (D-140): two rows in a narrower column; without room, on the title's line. */
+  .col .top:has(> .bans) {
+    position: relative;
+  }
+  .bans {
+    --ban: 32px;
+    position: absolute;
+    top: 32px;
+    right: 0;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ban {
+    position: relative;
+  }
+  .bans .gi,
+  .bans .ph {
+    width: var(--ban);
+    height: var(--ban);
+  }
+  .ban .gi {
+    filter: grayscale(0.75) brightness(1.15);
+    opacity: 0.72;
+  }
+  .ban.is-mine .gi {
+    filter: none;
+    opacity: 1;
+  }
+  .ban::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 112%;
+    height: 1.5px;
+    border-radius: 2px;
+    background: var(--color-down);
+    box-shadow: 0 0 0 1px var(--color-bg);
+    transform: translate(-50%, -50%) rotate(-45deg);
+    opacity: 0.8;
+  }
+  .ban.is-mine::after {
+    opacity: 1;
+  }
+  @media (max-width: 1840px) {
+    .bans {
+      --ban: 26px;
+      display: grid;
+      grid-template-columns: repeat(3, auto);
+      align-content: center;
+      gap: 4px;
+    }
+  }
+  @media (max-width: 1540px) {
+    .bans {
+      --ban: 32px;
+      display: flex;
+      top: -6px;
+      height: 32px;
+      gap: 6px;
+    }
+  }
   .role {
     border: 0;
     background: transparent;
@@ -1557,9 +1621,6 @@
     font-size: 12px;
     color: var(--color-accent);
   }
-  .su.bought .su-n b {
-    color: var(--color-up);
-  }
   .su-t {
     display: block;
     font-size: 12.5px;
@@ -1842,11 +1903,6 @@
  * The header in narrow windows, down to 960 px. What goes first is said elsewhere: the full name in the title
  * bar, the sources and their age in the idle view and the settings. Old data still shows, as an amber dot.
  */
-@media (max-width: 1500px) {
-  .shell .rows-label {
-    display: none;
-  }
-}
 @media (max-width: 1350px) {
   .shell {
     gap: 10px;
@@ -1857,9 +1913,6 @@
   }
   .s-r {
     gap: 12px;
-  }
-  .s-r .seg button {
-    padding-inline: 8px;
   }
   .src-names {
     display: none;

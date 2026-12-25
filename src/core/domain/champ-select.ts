@@ -25,11 +25,15 @@ export function reduceChampSelect(
   previous: ChampSelectState | null,
 ): ChampSelectState {
   const picks = snapshot.actions.filter((action) => action.type === 'pick');
+  const bans = bansOf(snapshot);
   const next: Omit<ChampSelectState, 'revision'> = {
     myCellId: snapshot.localCellId,
     myTeam: snapshot.myTeam.map((cell) => allyCell(cell, picksOf(picks, cell.cellId))),
     enemies: snapshot.theirTeam.map((cell) => enemyCell(cell, picksOf(picks, cell.cellId))),
-    bans: bansOf(snapshot),
+    hasBans:
+      bans.myTeam.length + bans.theirTeam.length > 0 ||
+      snapshot.actions.some((action) => action.type === 'ban'),
+    bans,
     timerPhase: snapshot.timer.phase,
   };
   if (previous !== null && sameState(previous, next)) return previous;
@@ -56,7 +60,7 @@ export function myCell(state: ChampSelectState): ChampSelectCell | null {
  * hovered champion can still be picked by whoever locks it first.
  */
 export function unavailableChampions(state: ChampSelectState): Set<ChampionId> {
-  const out = new Set<ChampionId>(state.bans);
+  const out = new Set<ChampionId>([...state.bans.myTeam, ...state.bans.theirTeam]);
   for (const cell of state.myTeam) if (cell.championId !== null) out.add(cell.championId);
   for (const cell of state.enemies) if (cell.locked !== null) out.add(cell.locked);
   return out;
@@ -91,17 +95,19 @@ function enemyCell(cell: ChampSelectCell, picks: ChampSelectAction[]): EnemyCell
   return { cellId: cell.cellId, locked, hovered };
 }
 
-function bansOf(snapshot: ChampSelectSnapshot): ChampionId[] {
-  const out: ChampionId[] = [];
-  const add = (id: ChampionId | null | undefined): void => {
-    const valid = validChampion(id);
-    if (valid !== null && !out.includes(valid)) out.push(valid);
+/** The bans of each team; both can ban the same champion. */
+function bansOf(snapshot: ChampSelectSnapshot): ChampSelectState['bans'] {
+  const done = snapshot.actions.filter((action) => action.type === 'ban' && action.completed);
+  const of = (cells: ChampSelectCell[], listed: ChampionId[]): ChampionId[] => {
+    const ids = done
+      .filter((action) => cells.some((cell) => cell.cellId === action.actorCellId))
+      .map((action) => action.championId);
+    return [...new Set([...ids, ...listed].map(validChampion).filter((id) => id !== null))];
   };
-  for (const action of snapshot.actions)
-    if (action.type === 'ban' && action.completed) add(action.championId);
-  for (const id of snapshot.bans.myTeam) add(id);
-  for (const id of snapshot.bans.theirTeam) add(id);
-  return out;
+  return {
+    myTeam: of(snapshot.myTeam, snapshot.bans.myTeam),
+    theirTeam: of(snapshot.theirTeam, snapshot.bans.theirTeam),
+  };
 }
 
 /** The client uses 0 for "none" and -1 for "no ban"; both mean no champion. */
@@ -113,6 +119,7 @@ function sameState(a: ChampSelectState, b: Omit<ChampSelectState, 'revision'>): 
   return (
     a.myCellId === b.myCellId &&
     a.timerPhase === b.timerPhase &&
+    a.hasBans === b.hasBans &&
     JSON.stringify(a.myTeam) === JSON.stringify(b.myTeam) &&
     JSON.stringify(a.enemies) === JSON.stringify(b.enemies) &&
     JSON.stringify(a.bans) === JSON.stringify(b.bans)

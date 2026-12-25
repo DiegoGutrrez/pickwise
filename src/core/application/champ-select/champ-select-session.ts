@@ -226,6 +226,16 @@ export class ChampSelectSession {
     return this.myRole() === 'UTILITY' ? this.tierList : this.roleTierList;
   }
 
+  /** The champions played in my role, from its tier list; empty until it loads. */
+  roleChampions(minSharePct: number): Set<ChampionId> {
+    const stats = this.blindList().value?.data ?? [];
+    return new Set(
+      stats
+        .filter((stat) => stat.share === null || 100 * stat.share >= minSharePct)
+        .map((stat) => stat.championId),
+    );
+  }
+
   panel(settings: Settings, lists: readonly ChampionListEntry[]): PanelData | null {
     if (!this.state) return null;
     const shown = this.shownData();

@@ -20,7 +20,6 @@ const TIER_OPTIONS: Tier[] = [
   'ALL',
 ];
 const REGION_OPTIONS = ['WORLD', 'EUW', 'EUNE', 'NA', 'KR'] as const;
-const ROW_PRESETS = [6, 10, 15];
 
 /**
  * The header of every view (ui-window.md, shell), darker than the view: the steps of a game on the left,
@@ -29,7 +28,6 @@ const ROW_PRESETS = [6, 10, 15];
 export function Shell({
   state,
   loading = false,
-  showRows = false,
   step,
   reachable,
   onStep,
@@ -39,8 +37,6 @@ export function Shell({
   state: AppState;
   /** The lists are loading: the age label says so (D-048). */
   loading?: boolean;
-  /** Rows per list quick buttons, champ select only (D-040). */
-  showRows?: boolean;
   /** The step whose view is on screen, or under the settings (D-124). */
   step: Step;
   /** The steps that can be opened: *Picks* and *Build* once I lock in (D-052). */
@@ -52,8 +48,7 @@ export function Shell({
 }) {
   const { t } = useTranslation();
   const { now } = useEnv();
-  const intent = useIntent();
-  const { data, settings } = state;
+  const { data } = state;
 
   const sources = data.sources
     .filter((source) => source.enabled && source.role === 'combined')
@@ -80,25 +75,6 @@ export function Shell({
       </span>
       <Steps state={state} live={step} reachable={reachable} open={!settingsOpen} onStep={onStep} />
       <div className="s-r">
-        {showRows && (
-          <span className="inline-flex items-center gap-2">
-            <span className="rows-label text-[13px] text-muted" id="rows-label">
-              {t('shell.rowsPerList')}
-            </span>
-            <span className="seg" role="group" aria-labelledby="rows-label">
-              {ROW_PRESETS.map((rows) => (
-                <button
-                  key={rows}
-                  type="button"
-                  aria-pressed={settings.display.rowsPerList === rows}
-                  onClick={() => intent('updateSettings', { display: { rowsPerList: rows } })}
-                >
-                  {rows}
-                </button>
-              ))}
-            </span>
-          </span>
-        )}
         <Filters state={state} />
         {/* A source being down is not shown in champ select, where nothing can be done about it (D-047). */}
         {sources.length === 0 || state.phase === 'champSelect' ? (

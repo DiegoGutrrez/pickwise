@@ -1,10 +1,10 @@
-/** My last 20 stored games in the position shown, one row each. */
+/** My last 20 stored games in the mode and position shown, one row each. */
 import { useTranslation } from 'react-i18next';
-import type { IdleGame, IdlePositions, IdleRecent, IdleView } from '../../../shared/contract';
+import type { IdleGame, IdleRecent, IdleView } from '../../../shared/contract';
 import { useEnv, useGameData } from '../../app/environment';
 import { GameIcon, PositionIcon } from '../../components/icons';
 import { formatClock, formatCount, formatRate } from '../../lib/format';
-import { ChampionIcon } from './bits';
+import { ChampionIcon, type IdleScope, RoleIcon, ScopeTitle, useScopeNames } from './bits';
 import { signed, when } from './text';
 
 const ITEM_SLOTS = 6;
@@ -18,24 +18,25 @@ function formatStat(key: IdleRecent['statKey'], value: number | null): string {
 
 export function RecentGames({
   recent,
-  role,
+  scope,
   sync,
 }: {
   recent: IdleRecent | null;
-  role: IdlePositions['role'];
+  scope: IdleScope;
   sync: IdleView['gamesSync'];
 }) {
   const { t } = useTranslation();
-  const position = t(`role.${role}`).toLowerCase();
-  const title = recent
-    ? t('idle.recent.titleRole', { count: recent.games.length, role: position })
-    : t('idle.recent.titleRoleEmpty', { role: position });
+  const names = useScopeNames(scope);
   return (
     <div className="idle-blk idle-recent">
       <div className="idle-hrow">
         <h2>
-          <PositionIcon role={role} />
-          {title}
+          <RoleIcon role={scope.role} />
+          {recent ? (
+            <ScopeTitle scope={scope} text="idle.recent.title" count={recent.games.length} />
+          ) : (
+            <ScopeTitle scope={scope} text="idle.recent.titleEmpty" />
+          )}
           <span className={`idle-sync ${sync ?? ''}`} role="status">
             {sync && (
               <>
@@ -50,16 +51,11 @@ export function RecentGames({
       {recent ? (
         <div className="idle-games scroll-thin" role="list">
           {recent.games.map((game) => (
-            <Game
-              key={game.gameId}
-              game={game}
-              statKey={recent.statKey}
-              duo={role === 'UTILITY' || role === 'BOTTOM'}
-            />
+            <Game key={game.gameId} game={game} statKey={recent.statKey} scope={scope} />
           ))}
         </div>
       ) : (
-        <p className="idle-empty">{t('idle.recent.emptyRole', { role: position })}</p>
+        <p className="idle-empty">{t('idle.noGames', { scope: names.scope })}</p>
       )}
     </div>
   );
@@ -89,12 +85,23 @@ function Summary({ recent }: { recent: IdleRecent }) {
   );
 }
 
-function Game({ game, statKey, duo }: { game: IdleGame; statKey: IdleRecent['statKey']; duo: boolean }) {
+function Game({
+  game,
+  statKey,
+  scope,
+}: {
+  game: IdleGame;
+  statKey: IdleRecent['statKey'];
+  scope: IdleScope;
+}) {
   const { t } = useTranslation();
   const { now } = useEnv();
   const data = useGameData();
   const result = t(game.win ? 'idle.status.victory' : 'idle.status.defeat');
   const champion = data.championName(game.championId);
+  const duo = game.role === 'UTILITY' || game.role === 'BOTTOM';
+  const ranked = game.mode === 'solo' || game.mode === 'flex';
+  const played = when(t, game.playedAt, now());
   const lane = (id: number | null, label: 'partner' | 'opponent') =>
     id === null ? (
       <span className="ph" title={t('idle.recent.unknown')} />
@@ -124,12 +131,14 @@ function Game({ game, statKey, duo }: { game: IdleGame; statKey: IdleRecent['sta
         ))}
       </span>
       <span className="idle-cell">
-        <span className={`v res ${game.win ? 'up' : 'down'}`}>{result}</span>
+        <span className={`v res ${game.win ? 'up' : 'down'}`}>
+          {result}
+          {scope.role === 'ALL' && game.role && <PositionIcon role={game.role} />}
+        </span>
         <span className="k">
-          {t('idle.recent.duration', {
-            duration: formatClock(game.durationS * 1000),
-            when: when(t, game.playedAt, now()),
-          })}
+          {scope.mode === 'all'
+            ? t('idle.recent.inMode', { mode: t(`idle.modes.${game.mode}`), when: played })
+            : t('idle.recent.duration', { duration: formatClock(game.durationS * 1000), when: played })}
         </span>
       </span>
       <span className="idle-lane">
@@ -159,12 +168,16 @@ function Game({ game, statKey, duo }: { game: IdleGame; statKey: IdleRecent['sta
         })}
       </span>
       <span className="idle-cell lpd">
-        {game.lpChange === null ? (
-          <span className="v none">{t('idle.recent.noLp')}</span>
-        ) : (
-          <span className={`v ${game.lpChange >= 0 ? 'up' : 'down'}`}>{signed(game.lpChange)}</span>
+        {ranked && (
+          <>
+            {game.lpChange === null ? (
+              <span className="v none">{t('idle.recent.noLp')}</span>
+            ) : (
+              <span className={`v ${game.lpChange >= 0 ? 'up' : 'down'}`}>{signed(game.lpChange)}</span>
+            )}
+            <span className="k">{t('idle.recent.lpLabel')}</span>
+          </>
         )}
-        <span className="k">{t('idle.recent.lpLabel')}</span>
       </span>
     </div>
   );

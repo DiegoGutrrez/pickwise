@@ -5,15 +5,22 @@ import { useEnv, useGameData, useIntent } from '../../app/environment';
 import { SkeletonRows } from '../../components/data';
 import { PositionIcon } from '../../components/icons';
 import { formatCount, formatRate, formatSigned, tone } from '../../lib/format';
-import { ChampionIcon, LineIcon } from './bits';
+import { ChampionIcon, type IdleScope, LineIcon, RoleIcon, ScopeTitle, useScopeNames, WinRate } from './bits';
 import { when } from './text';
 
 const STALE_MS = 24 * 60 * 60 * 1000;
 const WAYS = ['rising', 'falling'] as const;
 const SIDES = ['best', 'worst'] as const;
-type IdleRole = IdleView['positions']['role'];
 
-export function DataColumn({ state, idle }: { state: AppState; idle: IdleView }) {
+export function DataColumn({
+  state,
+  idle,
+  scope: mine,
+}: {
+  state: AppState;
+  idle: IdleView;
+  scope: IdleScope;
+}) {
   const { t } = useTranslation();
   const intent = useIntent();
   const { now } = useEnv();
@@ -52,8 +59,8 @@ export function DataColumn({ state, idle }: { state: AppState; idle: IdleView })
       </div>
       <Trends idle={idle} />
       <div className="idle-duo">
-        <Champions champions={idle.champions} role={idle.positions.role} />
-        <Matchups matchups={idle.matchups} role={idle.positions.role} />
+        <Champions champions={idle.champions} scope={mine} />
+        <Matchups matchups={idle.matchups} scope={mine} />
       </div>
     </aside>
   );
@@ -181,15 +188,15 @@ function Trends({ idle }: { idle: IdleView }) {
   );
 }
 
-function Champions({ champions, role }: { champions: IdleView['champions']; role: IdleRole }) {
+function Champions({ champions, scope }: { champions: IdleView['champions']; scope: IdleScope }) {
   const { t } = useTranslation();
-  const position = t(`role.${role}`).toLowerCase();
-  const note = champions ? t('idle.champions.note') : t('idle.champions.emptyRole', { role: position });
+  const names = useScopeNames(scope);
+  const note = champions ? t('idle.champions.note') : t('idle.noGames', { scope: names.scope });
   return (
     <div>
       <h2>
-        <PositionIcon role={role} />
-        {t('idle.champions.title', { role: position })}
+        <RoleIcon role={scope.role} />
+        <ScopeTitle scope={scope} text="idle.champions.title" />
       </h2>
       <p className="idle-hint">{note}</p>
       {champions?.rows.map((row) => (
@@ -208,26 +215,22 @@ function Champions({ champions, role }: { champions: IdleView['champions']; role
             </>
           }
         >
-          <span className={`wr ${tone((100 * row.wins) / row.games)}`}>
-            {formatRate((100 * row.wins) / row.games)}
-            <small>{t('format.percentSign')}</small>
-          </span>
+          <WinRate games={row.games} wins={row.wins} />
         </Row>
       ))}
     </div>
   );
 }
 
-function Matchups({ matchups, role }: { matchups: IdleView['matchups']; role: IdleRole }) {
+function Matchups({ matchups, scope }: { matchups: IdleView['matchups']; scope: IdleScope }) {
   const { t } = useTranslation();
-  const note = matchups
-    ? t('idle.matchups.note')
-    : t('idle.matchups.emptyRole', { role: t(`role.${role}`).toLowerCase() });
+  const names = useScopeNames(scope);
+  const note = matchups ? t('idle.matchups.note') : t('idle.matchups.empty', { scope: names.scope });
   return (
     <div>
       <h2>
         <LineIcon name="swords" />
-        {t('idle.matchups.title')}
+        <ScopeTitle scope={scope} text="idle.matchups.title" />
       </h2>
       <p className="idle-hint">{note}</p>
       {matchups &&

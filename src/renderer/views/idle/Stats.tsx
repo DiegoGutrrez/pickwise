@@ -1,9 +1,8 @@
-/** My last games in the position shown, against my own earlier ones when there are enough. */
+/** My last games in the mode and position shown, against my own earlier ones when there are enough. */
 import { useTranslation } from 'react-i18next';
-import type { IdlePositions, IdleStatKey, IdleStats } from '../../../shared/contract';
+import type { IdleStatKey, IdleStats } from '../../../shared/contract';
 import { useEnv, type StatIconName } from '../../app/environment';
-import { PositionIcon } from '../../components/icons';
-import { LineIcon } from './bits';
+import { type IdleScope, LineIcon, RoleIcon, ScopeTitle, useScopeNames } from './bits';
 
 interface Shape {
   icon: StatIconName;
@@ -26,16 +25,16 @@ const SHAPES: Record<IdleStatKey, Shape> = {
   turretDamage: { icon: 'turret', decimals: 0 },
 };
 
-export function Stats({ stats, role }: { stats: IdleStats | null; role: IdlePositions['role'] }) {
+export function Stats({ stats, scope }: { stats: IdleStats | null; scope: IdleScope }) {
   const { t } = useTranslation();
   const games = stats && t('idle.stats.games', { count: stats.games });
-  const position = t(`role.${role}`).toLowerCase();
+  const names = useScopeNames(scope);
   return (
     <div className="idle-blk">
       <div className="idle-hrow">
         <h2>
-          <PositionIcon role={role} />
-          {t('idle.stats.title', { role: position })}
+          <RoleIcon role={scope.role} />
+          <ScopeTitle scope={scope} text="idle.stats.title" />
         </h2>
         {stats && (
           <span className="idle-sum">
@@ -52,7 +51,7 @@ export function Stats({ stats, role }: { stats: IdleStats | null; role: IdlePosi
           ))}
         </div>
       ) : (
-        <p className="idle-empty">{t('idle.stats.emptyRole', { role: position })}</p>
+        <p className="idle-empty">{t('idle.noGames', { scope: names.scope })}</p>
       )}
     </div>
   );

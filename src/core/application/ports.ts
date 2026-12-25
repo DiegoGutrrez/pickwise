@@ -5,6 +5,7 @@
  */
 import type {
   AppUpdate,
+  UpdateCheck,
   BuildVariant,
   ChampionAbilities,
   ChampionId,
@@ -347,6 +348,10 @@ export interface IntentHandler {
 export interface AppUpdaterPort {
   /** The newer version found, or null. */
   current(): AppUpdate | null;
+  /** How the last look for one went. */
+  lastCheck(): UpdateCheck | null;
+  /** Looks for one now; a failure is told by `lastCheck`, not a rejection. */
+  check(): Promise<void>;
   onChange(listener: () => void): Unsubscribe;
   /** Downloads it; a failure is the step `failed`, not a rejection. */
   download(): Promise<void>;

@@ -31,6 +31,8 @@ export interface MainWindow {
 /** Background of the Quiet language (D-039), so the window never flashes white while loading. */
 const BACKGROUND = '#24282E';
 const SAVE_PLACEMENT_DELAY_MS = 500;
+/** The window shows once its page is drawn; if that never happens, it shows anyway (D-146). */
+const SHOW_ANYWAY_MS = 5000;
 
 /**
  * The single window (architecture.md M12): placement, security defaults and the interface size.
@@ -69,6 +71,15 @@ export async function createMainWindow(options: MainWindowOptions): Promise<Main
   });
   if (plan.maximized) window.maximize();
   window.once('ready-to-show', () => window.show());
+  const showAnyway = setTimeout(() => {
+    if (window.isDestroyed() || window.isVisible()) return;
+    logger.warn('window', 'the page is not drawn yet: showing the window anyway');
+    window.show();
+  }, SHOW_ANYWAY_MS);
+  window.once('closed', () => clearTimeout(showAnyway));
+  window.webContents.on('render-process-gone', (_event, { reason, exitCode }) =>
+    logger.error('window', 'the page process ended', { reason, exitCode }),
+  );
 
   // The `<title>` of index.html would replace the window's title, which carries the version.
   window.on('page-title-updated', (event) => event.preventDefault());

@@ -56,6 +56,8 @@ export const INTENTS = {
   },
   /** Close the notice about a new patch (D-096). */
   dismissPatchNotice: { payload: noPayload, result: noResult },
+  /** Look for a new version of Pickwise now (D-147). */
+  checkForUpdates: { payload: noPayload, result: noResult },
   /** Download the new version of Pickwise and restart into it (D-136). */
   installUpdate: { payload: noPayload, result: noResult },
   /** Close the notice about that version. */

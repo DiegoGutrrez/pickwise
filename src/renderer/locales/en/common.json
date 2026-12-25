@@ -242,12 +242,20 @@
     "newPatch": "Patch {{patch}} is out. Pickwise now uses its data.",
     "closeNotice": "Close notice",
     "update": {
-      "available": "Pickwise {{version}} is available.",
-      "downloading": "Downloading Pickwise {{version}}. It will restart by itself.",
-      "ready": "Restarting into Pickwise {{version}}.",
-      "failed": "Pickwise {{version}} could not be downloaded or installed.",
+      "title": {
+        "available": "New version",
+        "downloading": "Downloading",
+        "ready": "Restarting",
+        "failed": "Not updated"
+      },
+      "name": "Pickwise {{version}}",
+      "available": "It installs by itself and opens again. Your notes and settings stay.",
+      "downloading": "It will restart by itself.",
+      "ready": "It will be back in a moment.",
+      "failed": "It could not be downloaded or installed.",
       "install": "Download and update",
-      "retry": "Try again"
+      "retry": "Try again",
+      "later": "Later"
     },
     "steps": "Steps of a game",
     "step": {
@@ -717,6 +725,16 @@
       "version": "Pickwise {{version}}",
       "name": "Pickwise",
       "licence": "Free and open source, under the MIT licence.",
+      "updates": {
+        "title": "New versions",
+        "idle": "Pickwise looks for them when it starts and every hour.",
+        "checking": "Looking for a new version.",
+        "done": "You have the latest version.",
+        "failed": "Could not check. Pickwise will try again in a few minutes.",
+        "found": "Pickwise {{version}} is available.",
+        "check": "Check for updates",
+        "install": "Download and update"
+      },
       "source": "Source code",
       "data": "Where the data comes from",
       "dataDesc": "Statistics from Blitz, lolalytics and OP.GG, requested from this PC. Your rank, mastery and games from the League client. New versions of Pickwise from GitHub. Nothing is sent anywhere else.",

@@ -116,6 +116,35 @@ export function LanguageSection() {
   );
 }
 
+/** Looks for a new version now, or installs the one found, also after closing its notice (D-147). */
+function UpdatesRow({ state }: { state: AppState }) {
+  const { t } = useTranslation();
+  const intent = useIntent();
+  const { status = null, found = null } = state.updateCheck ?? {};
+  const working = state.update?.step === 'downloading' || state.update?.step === 'ready';
+  return (
+    <SettingRow
+      title={t('settings.about.updates.title')}
+      description={
+        <span role="status">
+          {found && status !== 'checking'
+            ? t('settings.about.updates.found', { version: found })
+            : t(`settings.about.updates.${status ?? 'idle'}`)}
+        </span>
+      }
+    >
+      <button
+        type="button"
+        className="btn"
+        disabled={status === 'checking' || working}
+        onClick={() => intent(found ? 'installUpdate' : 'checkForUpdates', {})}
+      >
+        {t(found ? 'settings.about.updates.install' : 'settings.about.updates.check')}
+      </button>
+    </SettingRow>
+  );
+}
+
 export function AboutSection({ state }: { state: AppState }) {
   const { t } = useTranslation();
   const intent = useIntent();
@@ -129,6 +158,7 @@ export function AboutSection({ state }: { state: AppState }) {
         }
         description={t('settings.about.licence')}
       />
+      <UpdatesRow state={state} />
       <SettingRow title={t('settings.about.source')}>
         {/* The window denies navigation: main opens its own fixed address in the browser (D-094). */}
         <button

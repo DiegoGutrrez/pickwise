@@ -1,8 +1,10 @@
 import type { AppUpdaterPort, Logger } from '../../core/application/ports';
-import type { AppUpdate } from '../../core/domain/types';
+import type { AppUpdate, UpdateCheck } from '../../core/domain/types';
 
 const SCOPE = 'updater';
-export const UPDATE_CHECK_MS = 6 * 60 * 60 * 1000;
+export const UPDATE_CHECK_MS = 60 * 60 * 1000;
+/** After a check that failed, for example with no internet yet. */
+export const UPDATE_RETRY_MS = 5 * 60 * 1000;
 
 /** What Pickwise uses of electron-updater's `autoUpdater`, so this is testable without Electron. */
 export interface AutoUpdaterLike {
@@ -13,7 +15,7 @@ export interface AutoUpdaterLike {
   on(event: 'update-available', listener: (info: { version: string }) => void): unknown;
   on(event: 'download-progress', listener: (progress: { percent: number }) => void): unknown;
   on(event: 'error', listener: (error: Error) => void): unknown;
-  checkForUpdates(): Promise<unknown>;
+  checkForUpdates(): Promise<{ updateInfo: { version: string } } | null>;
   downloadUpdate(): Promise<unknown>;
   quitAndInstall(isSilent: boolean, isForceRunAfter: boolean): void;
 }
@@ -34,14 +36,23 @@ export function createAppUpdater({ autoUpdater, userAgent, logger }: AppUpdaterO
   stop(): void;
 } {
   let update: AppUpdate | null = null;
-  let timer: ReturnType<typeof setInterval> | undefined;
+  let lastCheck: UpdateCheck | null = null;
+  let running = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
+  const tell = (): void => {
+    for (const listener of listeners) listener();
+  };
   const set = (next: AppUpdate): void => {
     if (next.version === update?.version && next.step === update.step && next.percent === update.percent) {
       return;
     }
     update = next;
-    for (const listener of listeners) listener();
+    tell();
+  };
+  const setCheck = (next: UpdateCheck): void => {
+    lastCheck = next;
+    tell();
   };
 
   autoUpdater.autoDownload = false;
@@ -61,14 +72,30 @@ export function createAppUpdater({ autoUpdater, userAgent, logger }: AppUpdaterO
     if (update?.step === 'ready') set({ ...update, step: 'failed', percent: 0 });
   });
 
-  const check = (): void => {
+  /** Looks for a version, and leaves the next look ready: soon if this one failed. */
+  const check = async (): Promise<void> => {
+    if (lastCheck === 'checking') return;
+    clearTimeout(timer);
     // Once the user has said yes there is nothing to look for.
-    if (update?.step === 'downloading' || update?.step === 'ready') return;
-    autoUpdater.checkForUpdates().catch(() => undefined); // offline, for example: the next check will do
+    if (update?.step !== 'downloading' && update?.step !== 'ready') {
+      setCheck('checking');
+      try {
+        const result = await autoUpdater.checkForUpdates();
+        logger.info(SCOPE, 'looked for a new version', { latest: result?.updateInfo.version ?? null });
+        setCheck('done');
+      } catch {
+        setCheck('failed'); // offline, for example; the 'error' event has logged it
+      }
+    }
+    if (!running) return;
+    const wait = lastCheck === 'failed' ? UPDATE_RETRY_MS : UPDATE_CHECK_MS;
+    timer = setTimeout(() => void check(), wait);
   };
 
   return {
     current: () => update,
+    lastCheck: () => lastCheck,
+    check,
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -86,10 +113,13 @@ export function createAppUpdater({ autoUpdater, userAgent, logger }: AppUpdaterO
     },
     restart: () => autoUpdater.quitAndInstall(true, true),
     start() {
-      check();
-      timer = setInterval(check, UPDATE_CHECK_MS);
+      running = true;
+      void check();
     },
-    stop: () => clearInterval(timer),
+    stop() {
+      running = false;
+      clearTimeout(timer);
+    },
   };
 }
 

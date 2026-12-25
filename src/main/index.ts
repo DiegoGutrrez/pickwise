@@ -4,7 +4,7 @@
  */
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { app, ipcMain, Menu, screen, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, screen, session, shell } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { ImportService } from '../core/application/actions/import-service';
 import { AppService } from '../core/application/app-service';
@@ -14,6 +14,7 @@ import { systemClock as clock } from '../infrastructure/electron/clock';
 import { listDisplays, moveToDisplay } from '../infrastructure/electron/displays';
 import { createIpcStatePublisher, registerIntentBridge } from '../infrastructure/electron/ipc';
 import { createElectronLogger } from '../infrastructure/electron/logger';
+import { runAll, startOrExit } from '../infrastructure/electron/startup';
 import { createAppUpdater } from '../infrastructure/electron/updater';
 import { createMainWindow, hardenSession, type MainWindow } from '../infrastructure/electron/window';
 import { createLiveGame } from '../infrastructure/live';
@@ -41,11 +42,18 @@ if (!app.requestSingleInstanceLock()) {
 
 function start(): void {
   let mainWindow: MainWindow | null = null;
+  let quitting = false;
+  const logger = createElectronLogger({ level: isDev ? 'debug' : 'info' });
 
+  app.on('before-quit', () => (quitting = true));
+  // Closing the window while its page loads makes the load fail before the quit begins.
+  app.on('browser-window-created', (_event, window) => window.once('close', () => (quitting = true)));
   app.on('second-instance', () => {
-    const window = mainWindow?.window;
-    if (!window) return;
+    // The window may exist before its page has loaded, so it is not always in `mainWindow` yet.
+    const window = mainWindow?.window ?? BrowserWindow.getAllWindows()[0];
+    if (!window || window.isDestroyed()) return;
     if (window.isMinimized()) window.restore();
+    window.show();
     window.focus();
   });
   // The `appId` of electron-builder.yml, which the installer gives its shortcuts: with the same id the
@@ -56,10 +64,26 @@ function start(): void {
   // No menu: it would bring Electron's own zoom shortcuts, and the interface size owns those (D-056).
   Menu.setApplicationMenu(null);
 
-  void app.whenReady().then(async () => {
+  /** Pickwise cannot open: says why, and where to get it again. */
+  const tellFailure = async (reason: string): Promise<void> => {
+    await app.whenReady();
+    const { response } = await dialog.showMessageBox({
+      type: 'error',
+      title: 'Pickwise',
+      message: 'Pickwise could not start.',
+      detail: `${reason}\n\nTry again. If it keeps happening, install the latest version. The details are in ${join(app.getPath('userData'), 'logs')}.`,
+      buttons: ['Get the latest version', 'Close'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (response === 0) await shell.openExternal(`${EXTERNAL_LINKS.sourceCode}/releases/latest`);
+  };
+
+  const open = async (): Promise<void> => {
+    await app.whenReady();
     const appVersion = app.getVersion();
     const userData = app.getPath('userData');
-    const logger = createElectronLogger({ level: isDev ? 'debug' : 'info' });
     logger.info('app', 'starting', { version: appVersion });
     hardenSession(session.defaultSession);
 
@@ -146,13 +170,15 @@ function start(): void {
       logger,
     });
 
-    app.once('will-quit', () => {
-      unregisterIntents();
-      service.stop();
-      updater.stop();
-      league.stop();
-      database.close();
-    });
+    app.once('will-quit', () =>
+      runAll(logger, [
+        unregisterIntents,
+        () => service.stop(),
+        () => updater.stop(),
+        () => league.stop(),
+        () => database.close(),
+      ]),
+    );
 
     await service.start(); // follows the client from here on, so nothing the client says is missed
     league.start();
@@ -174,5 +200,11 @@ function start(): void {
     screen.on('display-added', windowChanged);
     screen.on('display-removed', windowChanged);
     windowChanged();
+  };
+  void startOrExit(open, {
+    logger,
+    isQuitting: () => quitting,
+    tell: tellFailure,
+    exit: () => app.exit(1),
   });
 }

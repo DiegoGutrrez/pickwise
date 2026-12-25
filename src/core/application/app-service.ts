@@ -283,6 +283,11 @@ export class AppService implements IntentHandler {
       this.publish();
       return Promise.resolve();
     },
+    checkForUpdates: async () => {
+      this.updateDismissed = null; // asked again: the notice comes back
+      await this.deps.updater.check();
+      this.publish();
+    },
     installUpdate: async () => {
       await this.deps.updater.download();
     },
@@ -724,6 +729,10 @@ export class AppService implements IntentHandler {
       settings,
       patchNotice: this.patchNotice,
       update: this.shownUpdate(),
+      updateCheck: {
+        status: deps.updater.lastCheck(),
+        found: deps.updater.current()?.version ?? null,
+      },
       champSelect: presentChampSelect(input),
       build: presentBuild(input),
       inGame: this.phase === 'inGame' ? presentInGame(this.game, this.items) : null,

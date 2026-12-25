@@ -72,6 +72,9 @@ export interface AppUpdate {
   /** Of the download, 0 to 100. */
   percent: number;
 }
+/** The last look for a newer version; null before the first one. */
+export const UPDATE_CHECKS = ['checking', 'done', 'failed'] as const;
+export type UpdateCheck = (typeof UPDATE_CHECKS)[number];
 
 export const CLIENT_STATUSES = ['disconnected', 'connecting', 'connected'] as const;
 export type ClientStatus = (typeof CLIENT_STATUSES)[number];

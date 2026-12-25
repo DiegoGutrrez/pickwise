@@ -82,6 +82,13 @@ export const appStateSchema = z.strictObject({
     })
     .nullable()
     .optional(),
+  /** For the settings, at any moment: how the last look for a version went, and the one found (D-147). */
+  updateCheck: z
+    .strictObject({
+      status: z.enum(['checking', 'done', 'failed']).nullable(),
+      found: z.string().nullable(),
+    })
+    .optional(),
   sourceDetails: z.partialRecord(sourceIdSchema, sourceDetailViewSchema).optional(),
   personalLists: personalListsViewSchema.optional(),
   notes: z.array(noteViewSchema).optional(),

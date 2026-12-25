@@ -96,6 +96,14 @@ export function GameIcon({
   return <img className={`gi ${className}`} src={src} alt={alt} title={title} draggable={false} />;
 }
 
+export function DownloadIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M8 2.5v7.5M4.8 7L8 10.2 11.2 7M3 13.3h10" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function CloseIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">

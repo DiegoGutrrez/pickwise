@@ -58,6 +58,10 @@ export function fitInto(bounds: Rect, area: Rect): Rect {
 function centred(area: Rect): Rect {
   const width = Math.max(Math.min(MIN_WINDOW_SIZE.width, area.width), Math.round(area.width * 0.8));
   const height = Math.max(Math.min(MIN_WINDOW_SIZE.height, area.height), Math.round(area.height * 0.8));
+  return centredOn(area, { width, height });
+}
+
+export function centredOn(area: Rect, { width, height }: { width: number; height: number }): Rect {
   return {
     x: area.x + Math.round((area.width - width) / 2),
     y: area.y + Math.round((area.height - height) / 2),

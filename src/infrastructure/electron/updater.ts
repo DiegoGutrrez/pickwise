@@ -5,6 +5,13 @@ const SCOPE = 'updater';
 export const UPDATE_CHECK_MS = 60 * 60 * 1000;
 /** After a check that failed, for example with no internet yet. */
 export const UPDATE_RETRY_MS = 5 * 60 * 1000;
+/** The installer closes Pickwise once its window shows (D-164); if it never does, Pickwise closes itself. */
+export const QUIT_ANYWAY_MS = 20 * 1000;
+/**
+ * Starting the installer stops this process for as long as the antivirus reads it (9 s, measured), so the window
+ * needs a moment before to say *Installing*.
+ */
+export const INSTALL_DELAY_MS = 400;
 
 /** What Pickwise uses of electron-updater's `autoUpdater`, so this is testable without Electron. */
 export interface AutoUpdaterLike {
@@ -17,13 +24,19 @@ export interface AutoUpdaterLike {
   on(event: 'error', listener: (error: Error) => void): unknown;
   checkForUpdates(): Promise<{ updateInfo: { version: string } } | null>;
   downloadUpdate(): Promise<unknown>;
-  quitAndInstall(isSilent: boolean, isForceRunAfter: boolean): void;
+  /** Starts the installer; false when it could not. It ignores every call after the first one. */
+  install(isSilent: boolean, isForceRunAfter: boolean): boolean;
+  /** What makes it ignore them. */
+  quitAndInstallCalled: boolean;
 }
 
 export interface AppUpdaterOptions {
   autoUpdater: AutoUpdaterLike;
   userAgent: string;
   logger: Logger;
+  /** Gets the update window ready for the installer; false when there is none for it to close. */
+  handOver: () => boolean;
+  quit: () => void;
 }
 
 /**
@@ -31,10 +44,16 @@ export interface AppUpdaterOptions {
  * leaves next to the installed app. Nothing is downloaded until the user asks, and electron-updater checks
  * the file against the hash published in the release. It does nothing in development.
  */
-export function createAppUpdater({ autoUpdater, userAgent, logger }: AppUpdaterOptions): AppUpdaterPort & {
+export function createAppUpdater(options: AppUpdaterOptions): AppUpdaterPort & {
+  /** The installer is on its way: nothing is left to do but close. */
+  installing(): boolean;
   start(): void;
   stop(): void;
 } {
+  const { autoUpdater, userAgent, logger } = options;
+  let installTimer: ReturnType<typeof setTimeout> | undefined;
+  let quitTimer: ReturnType<typeof setTimeout> | undefined;
+  let installing = false;
   let update: AppUpdate | null = null;
   let lastCheck: UpdateCheck | null = null;
   let running = false;
@@ -66,10 +85,16 @@ export function createAppUpdater({ autoUpdater, userAgent, logger }: AppUpdaterO
   autoUpdater.on('download-progress', ({ percent }) => {
     if (update?.step === 'downloading') set({ ...update, percent: Math.floor(percent) });
   });
+  const installFailed = (): void => {
+    clearTimeout(quitTimer);
+    installing = false;
+    autoUpdater.quitAndInstallCalled = false; // so it can be tried again
+    if (update) set({ ...update, step: 'failed', percent: 0 });
+  };
   // Every failure also rejects the call that caused it, except one while installing.
   autoUpdater.on('error', (error) => {
     logger.warn(SCOPE, 'electron-updater failed', { error: firstLine(error) });
-    if (update?.step === 'ready') set({ ...update, step: 'failed', percent: 0 });
+    if (update?.step === 'ready') installFailed();
   });
 
   /** Looks for a version, and leaves the next look ready: soon if this one failed. */
@@ -111,7 +136,18 @@ export function createAppUpdater({ autoUpdater, userAgent, logger }: AppUpdaterO
         set({ version, step: 'failed', percent: 0 });
       }
     },
-    restart: () => autoUpdater.quitAndInstall(true, true),
+    installing: () => installing,
+    restart() {
+      if (installing) return;
+      installing = true;
+      installTimer = setTimeout(() => {
+        const closesUs = options.handOver();
+        if (!autoUpdater.install(true, true)) {
+          if (update?.step === 'ready') installFailed();
+        } else if (closesUs) quitTimer = setTimeout(options.quit, QUIT_ANYWAY_MS);
+        else options.quit();
+      }, INSTALL_DELAY_MS);
+    },
     start() {
       running = true;
       void check();
@@ -119,6 +155,8 @@ export function createAppUpdater({ autoUpdater, userAgent, logger }: AppUpdaterO
     stop() {
       running = false;
       clearTimeout(timer);
+      clearTimeout(installTimer);
+      clearTimeout(quitTimer);
     },
   };
 }

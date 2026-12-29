@@ -15,7 +15,8 @@ import { listDisplays, moveToDisplay } from '../infrastructure/electron/displays
 import { createIpcStatePublisher, registerIntentBridge } from '../infrastructure/electron/ipc';
 import { createElectronLogger } from '../infrastructure/electron/logger';
 import { runAll, startOrExit } from '../infrastructure/electron/startup';
-import { createAppUpdater } from '../infrastructure/electron/updater';
+import { createUpdateWindow, type UpdateWindow } from '../infrastructure/electron/update-window';
+import { createAppUpdater, type AutoUpdaterLike } from '../infrastructure/electron/updater';
 import { createMainWindow, hardenSession, type MainWindow } from '../infrastructure/electron/window';
 import { createLiveGame } from '../infrastructure/live';
 import { createLeagueClientAdapters } from '../infrastructure/lcu';
@@ -30,6 +31,7 @@ import { EXTERNAL_LINKS } from '../shared/contract';
 
 const isDev = !app.isPackaged;
 const APP_ID = 'io.github.diegogutrrez.pickwise';
+const UPDATE_PARTITION = 'update-window';
 
 // Must run before the app is ready: the renderer loads icons from pickwise-asset:// (M4).
 registerAssetScheme();
@@ -42,6 +44,7 @@ if (!app.requestSingleInstanceLock()) {
 
 function start(): void {
   let mainWindow: MainWindow | null = null;
+  let updateWindow: UpdateWindow | null = null;
   let quitting = false;
   const logger = createElectronLogger({ level: isDev ? 'debug' : 'info' });
 
@@ -50,7 +53,7 @@ function start(): void {
   app.on('browser-window-created', (_event, window) => window.once('close', () => (quitting = true)));
   app.on('second-instance', () => {
     // The window may exist before its page has loaded, so it is not always in `mainWindow` yet.
-    const window = mainWindow?.window ?? BrowserWindow.getAllWindows()[0];
+    const window = updateWindow?.current() ?? mainWindow?.window ?? BrowserWindow.getAllWindows()[0];
     if (!window || window.isDestroyed()) return;
     if (window.isMinimized()) window.restore();
     window.show();
@@ -86,6 +89,7 @@ function start(): void {
     const userData = app.getPath('userData');
     logger.info('app', 'starting', { version: appVersion });
     hardenSession(session.defaultSession);
+    hardenSession(session.fromPartition(UPDATE_PARTITION));
 
     let databaseFile = DATABASE_FILE_NAME;
     const database = openDatabase(join(userData, databaseFile));
@@ -112,8 +116,17 @@ function start(): void {
       createOpggSource({ appVersion, logger, champions: () => staticData.champions('en_US'), clock }),
     ];
 
-    const updater = createAppUpdater({ autoUpdater, userAgent: userAgent(appVersion), logger });
-    const publisher = createIpcStatePublisher(() => mainWindow?.window.webContents ?? null);
+    const updater = createAppUpdater({
+      autoUpdater: autoUpdater as unknown as AutoUpdaterLike, // its type hides what only Windows has
+      userAgent: userAgent(appVersion),
+      logger,
+      handOver: () => updateWindow?.handOver() ?? false,
+      quit: () => app.quit(),
+    });
+    const publisher = createIpcStatePublisher(() => [
+      mainWindow?.window.webContents,
+      updateWindow?.current()?.webContents,
+    ]);
     const service = new AppService({
       client: league.client,
       live: createLiveGame({ logger, champions: () => staticData.champions('en_US') }),
@@ -153,6 +166,7 @@ function start(): void {
           if (mainWindow) moveToDisplay(mainWindow.window, displayId);
         },
         applyInterfaceSize: (size) => mainWindow?.applyInterfaceSize(size),
+        showUpdateWindow: (visible) => updateWindow?.show(visible),
       },
       clock,
       logger,
@@ -185,15 +199,25 @@ function start(): void {
     if (app.isPackaged) updater.start();
 
     const windowChanged = (): void => void service.windowChanged();
-    mainWindow = await createMainWindow({
+    const page = {
       preloadPath: join(__dirname, '../preload/index.js'),
       rendererUrl,
       rendererFile: join(rendererDir, 'index.html'),
+      devTools: isDev,
+      ...(isDev ? { iconFile: join(app.getAppPath(), 'build/icon.ico') } : {}),
+    };
+    updateWindow = createUpdateWindow({
+      ...page,
+      partition: UPDATE_PARTITION,
+      mainWindow: () => mainWindow?.window ?? null,
+      onClosed: () => (updater.installing() ? app.quit() : service.updateWindowClosed()),
+      logger,
+    });
+    mainWindow = await createMainWindow({
+      ...page,
       settings: repos.settings,
       logger,
       appVersion,
-      devTools: isDev,
-      ...(isDev ? { iconFile: join(app.getAppPath(), 'build/icon.ico') } : {}),
       onInterfaceSizeChanged: windowChanged,
     });
     mainWindow.window.on('moved', windowChanged);

@@ -69,16 +69,19 @@ export function registerIntentBridge(options: IntentBridgeOptions): () => void {
   };
 }
 
-/** Sends every state to the window and remembers the last one. Throttling is the app service's job. */
-export function createIpcStatePublisher(target: () => WebContentsLike | null): StatePublisher & {
+/** Sends every state to the windows and remembers the last one. Throttling is the app service's job. */
+export function createIpcStatePublisher(
+  targets: () => readonly (WebContentsLike | undefined)[],
+): StatePublisher & {
   current(): AppState | null;
 } {
   let last: AppState | null = null;
   return {
     publish(state) {
       last = state;
-      const contents = target();
-      if (contents && !contents.isDestroyed()) contents.send(CHANNELS.state, state);
+      for (const contents of targets()) {
+        if (contents && !contents.isDestroyed()) contents.send(CHANNELS.state, state);
+      }
     },
     current: () => last,
   };

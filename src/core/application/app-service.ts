@@ -72,6 +72,8 @@ export interface AppShell {
   displays(): DisplayView[];
   moveToDisplay(displayId: number): Promise<void> | void;
   applyInterfaceSize(size: Settings['window']['interfaceSize']): void;
+  /** The small window with the progress of an update, in place of the main one, or the main one back (D-164). */
+  showUpdateWindow(visible: boolean): void;
 }
 
 export interface AppServiceDeps {
@@ -111,6 +113,10 @@ export class AppService implements IntentHandler {
   private patchNotice: string | null = null;
   /** The version of Pickwise whose notice the user closed. */
   private updateDismissed: string | null = null;
+  /** The user asked for the update and has not closed its window. */
+  private followsUpdate = false;
+  private updateWindowShown = false;
+  private restarting = false;
   private lists: ChampionListEntry[] = [];
   private notes: MatchupNote[] = [];
   private histories: Partial<Record<SourceId, HealthCheck[]>> = {};
@@ -204,7 +210,7 @@ export class AppService implements IntentHandler {
         this.publish();
       }),
       this.deps.updater.onChange(() => {
-        this.restartIntoUpdate();
+        this.updateChanged();
         this.publish();
       }),
       personal.onGamesSync(() => this.publish()),
@@ -289,6 +295,8 @@ export class AppService implements IntentHandler {
       this.publish();
     },
     installUpdate: async () => {
+      this.updateDismissed = null;
+      this.followsUpdate = true;
       await this.deps.updater.download();
     },
     dismissUpdate: () => {
@@ -438,8 +446,8 @@ export class AppService implements IntentHandler {
     this.idle.phaseChanged(phase);
     if (phase === 'inGame') this.game.start();
     else if (this.game.active) this.game.end();
+    this.updateChanged();
     this.publish();
-    this.restartIntoUpdate();
     void this.adoptNewPatch();
     if (phase === 'idle') this.loadTrends();
   }
@@ -477,16 +485,42 @@ export class AppService implements IntentHandler {
 
   // ─── A new version of Pickwise ───────────────────────────────────────────────────────────────────
 
-  /** The user already said yes: it restarts as soon as it is downloaded and there is nothing to interrupt. */
-  private restartIntoUpdate(): void {
-    const { updater } = this.deps;
-    if (updater.current()?.step !== 'ready' || this.phase === 'readyCheck' || this.busy()) return;
-    updater.restart();
+  /** The user closed the update window: Pickwise comes back, and a download goes on in its card. */
+  updateWindowClosed(): void {
+    this.followsUpdate = false;
+    this.updateWindowShown = false;
+    this.deps.shell.showUpdateWindow(false);
+  }
+
+  /**
+   * The user already said yes: Pickwise gives way to the window with the progress, comes back if a champ select
+   * or a game needs it, and restarts as soon as the version is downloaded and there is nothing to interrupt.
+   */
+  private updateChanged(): void {
+    const { updater, shell } = this.deps;
+    const step = updater.current()?.step;
+    if (step !== 'ready') this.restarting = false;
+    if (this.restarting) return;
+    const needed = this.phase === 'readyCheck' || this.busy();
+    const restart = step === 'ready' && !needed;
+    if (restart) this.followsUpdate = true;
+    if (step === 'failed' && needed) this.followsUpdate = false; // told later by the card, not by a window
+
+    const visible = this.followsUpdate && !needed && step !== undefined && step !== 'available';
+    if (visible !== this.updateWindowShown) {
+      this.updateWindowShown = visible;
+      shell.showUpdateWindow(visible);
+    }
+    if (restart) {
+      this.restarting = true;
+      updater.restart();
+    }
   }
 
   private shownUpdate(): AppState['update'] {
     const update = this.deps.updater.current();
-    return !update || this.busy() || update.version === this.updateDismissed ? null : update;
+    if (!update || update.version === this.updateDismissed) return null;
+    return this.busy() && !this.restarting ? null : update;
   }
 
   private busy(): boolean {

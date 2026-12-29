@@ -1,6 +1,6 @@
 {
   "name": "pickwise",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "private": true,
   "description": "Champion select assistant for League of Legends supports, on the second monitor.",
   "license": "MIT",

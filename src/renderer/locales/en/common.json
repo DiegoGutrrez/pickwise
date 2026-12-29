@@ -238,6 +238,12 @@
     "lolalytics": "lolalytics",
     "opgg": "OP.GG"
   },
+  "updateWindow": {
+    "title": "Updating to {{version}}",
+    "downloading": "Downloading… {{percent}}%",
+    "installing": "Installing…",
+    "back": "Open Pickwise"
+  },
   "shell": {
     "newPatch": "Patch {{patch}} is out. Pickwise now uses its data.",
     "closeNotice": "Close notice",

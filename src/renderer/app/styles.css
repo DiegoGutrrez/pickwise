@@ -599,6 +599,100 @@
       animation: none;
     }
   }
+  /*
+   * The small window of an update (D-164). The installer goes on with the same one: these places, sizes and
+   * colours, and the system font, are also in build/installer.nsh.
+   */
+  body:has(> #root > .updating) {
+    min-width: 0;
+    min-height: 0;
+  }
+  .updating {
+    position: relative;
+    height: 100%;
+    text-align: center;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    user-select: none;
+    -webkit-app-region: drag;
+  }
+  .updating > * {
+    position: absolute;
+    left: 40px;
+    width: 340px;
+    margin: 0;
+  }
+  .updating .logo {
+    top: 42px;
+    left: 122px;
+    width: 176px;
+    height: 25px;
+  }
+  .updating h1 {
+    top: 86px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+  .updating .bar {
+    top: 124px;
+    height: 6px;
+    background: var(--color-line);
+  }
+  .updating .bar i {
+    display: block;
+    height: 100%;
+    background: #3fe09a;
+    transition: width 200ms linear;
+  }
+  /* Until the installer shows, with nothing to measure. Only `transform` moves while main is stopped. */
+  .updating.is-ready .bar {
+    overflow: hidden;
+  }
+  .updating.is-ready .bar i {
+    width: 30%;
+    transition: none;
+    animation: updating-wait 1.4s ease-in-out infinite;
+  }
+  @keyframes updating-wait {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(334%);
+    }
+  }
+  .updating p {
+    top: 142px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--color-muted);
+  }
+  .updating.is-failed p {
+    top: 110px;
+    color: var(--color-down);
+  }
+  .updating .acts {
+    top: 144px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    -webkit-app-region: no-drag;
+  }
+  .updating .acts button {
+    border: 0;
+    border-radius: 8px;
+    padding: 5px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    background: rgb(255 255 255 / 0.1);
+  }
+  .updating .acts button:hover {
+    background: rgb(255 255 255 / 0.16);
+  }
+  .updating .acts button.main {
+    background: #3fe09a;
+    color: var(--color-deep);
+  }
   .toast button {
     border: 0;
     background: rgb(255 255 255 / 0.08);

@@ -76,6 +76,8 @@ export async function createMainWindow(options: MainWindowOptions): Promise<Main
     logger.warn('window', 'the page is not drawn yet: showing the window anyway');
     window.show();
   }, SHOW_ANYWAY_MS);
+  // Once shown it may be hidden on purpose, behind the update window (D-164).
+  window.once('show', () => clearTimeout(showAnyway));
   window.once('closed', () => clearTimeout(showAnyway));
   window.webContents.on('render-process-gone', (_event, { reason, exitCode }) =>
     logger.error('window', 'the page process ended', { reason, exitCode }),

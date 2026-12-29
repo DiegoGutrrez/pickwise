@@ -382,6 +382,28 @@
     "scores": "scores {{score}}",
     "scoreParts": "{{vs}} against {{enemy}} and {{with}} with {{duo}}, both measured from 50%."
   },
+  "sheet": {
+    "label": "{{name}}, summary",
+    "close": "Close",
+    "winRate": "win rate, {{tier}}",
+    "position": "#{{position}}",
+    "of": "of {{of}} {{roles}}",
+    "against": "Against their team",
+    "with": "With your team",
+    "lane": "{{role}}, your lane",
+    "duo": "{{role}}, your duo",
+    "notPicked": "Not picked",
+    "noData": "No data",
+    "games_one": "{{games}} game",
+    "games_other": "{{games}} games",
+    "gamesLow_one": "{{games}} game: take it with care",
+    "gamesLow_other": "{{games}} games: take it with care",
+    "advantage": "Better or worse than expected from both champions’ strength",
+    "goodInto": "Good into",
+    "strugglesInto": "Struggles into",
+    "bestWith": "Best with",
+    "worstWith": "Worst with"
+  },
   "listMenu": {
     "label": "Lists for {{name}}",
     "favorite": "Add to favorites",
@@ -407,22 +429,14 @@
     "noteLabel": "Your note for {{title}}",
     "notePlaceholder": "Add a note for this matchup",
     "notePerMatchup": "Notes are per matchup",
-    "variants": "Build variants",
-    "variantStats": "{{wr}}% in {{games}} games"
+    "variants": "Build variants"
   },
   "import": {
-    "runesButton": "Import runes",
-    "spellsButton": "Import spells",
     "both": "Import runes and spells",
     "runesOnly": "Runes only",
     "spellsOnly": "Spells only",
     "onLockIn": "Import the recommended variant when I lock in",
     "onLockInTitle": "Imports the recommended variant as soon as you lock in",
-    "short": {
-      "both": "Runes and spells imported",
-      "runes": "Runes imported",
-      "spells": "Spells imported"
-    },
     "status": {
       "willWrite": "Writes the rune page “{{page}}” and your spells",
       "importing": "Importing…",

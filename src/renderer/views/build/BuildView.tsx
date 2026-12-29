@@ -7,7 +7,7 @@ import { GameIcon, PositionIcon } from '../../components/icons';
 import { NoteInput } from '../../components/NoteInput';
 import { formatClock, formatCount, formatList, formatRate, formatShare, tone } from '../../lib/format';
 import type { DamageSplitView, BuildVariantView, BuildView as BuildVm, RecommendReason, AppState } from '../../../shared/contract';
-import { variantLabel } from '../champ-select/MatchupBar';
+import { variantLabel } from './import-text';
 import { AnswerColumn } from './AnswerColumn';
 import { RuneEditor, RuneEditorSkeleton } from './RuneEditor';
 

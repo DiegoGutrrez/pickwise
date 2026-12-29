@@ -60,11 +60,7 @@ export function rank(
     if (stat.share !== null && 100 * stat.share < thresholds.minSharePct) continue;
 
     const reliability = reliabilityOf(stat.games);
-    const badges: Badge[] = [];
-    if (stat.baseWr >= thresholds.hotBaseWr) badges.push('hot');
-    if (mode.list === 'counters' && stat.delta >= thresholds.counterDelta) badges.push('counter');
-    if (entry?.list === 'favorite') badges.push('favorite');
-    if (entry?.list === 'penalized') badges.push('penalized');
+    const badges = badgesOf(stat, entry, thresholds, mode.list === 'counters');
     if (reliability === 'low') badges.push('lowSample');
 
     out.push({ stat, reliability, badges, sortScore: metricOf(stat, mode, options) });
@@ -73,6 +69,21 @@ export function rank(
     (a, b) =>
       b.sortScore - a.sortScore || b.stat.games - a.stat.games || a.stat.championId - b.stat.championId,
   );
+}
+
+/** The badges of a champion; *real counter* only when the stat is of a matchup. */
+export function badgesOf(
+  stat: Pick<MergedStat, 'baseWr' | 'delta'>,
+  entry: ChampionListEntry | undefined,
+  thresholds: Settings['thresholds'],
+  matchup: boolean,
+): Badge[] {
+  const badges: Badge[] = [];
+  if (stat.baseWr >= thresholds.hotBaseWr) badges.push('hot');
+  if (matchup && stat.delta >= thresholds.counterDelta) badges.push('counter');
+  if (entry?.list === 'favorite') badges.push('favorite');
+  if (entry?.list === 'penalized') badges.push('penalized');
+  return badges;
 }
 
 /** The personal lists by champion. A champion is in one list at most; should it appear twice, the first counts. */

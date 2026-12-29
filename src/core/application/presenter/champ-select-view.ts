@@ -28,6 +28,7 @@ import {
 } from '../../../shared/contract';
 import { mostPlayedSpells, type BuildSession } from '../champ-select/build-session';
 import type { ChampSelectSession } from '../champ-select/champ-select-session';
+import { presentChampionSheet } from './champion-sheet-view';
 
 /** What the presenter reads; it only turns it into what the views draw. */
 export interface PresenterInput {
@@ -77,6 +78,7 @@ export function presentChampSelect(input: PresenterInput): ChampSelectView | nul
     })),
     loading: session.loading(),
     focus: matchupFocus(input),
+    sheet: presentChampionSheet(input),
     lists: personalLists(lists),
     locked: session.locked !== null,
   };

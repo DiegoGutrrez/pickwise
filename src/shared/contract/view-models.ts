@@ -96,7 +96,7 @@ export const bestRowViewSchema = z.strictObject({
 });
 export type BestRowView = z.infer<typeof bestRowViewSchema>;
 
-/** A build variant as a small card (champ select matchup bar) or a full card (build view). */
+/** A build variant as a small card (focused candidate) or a full card (build view). */
 export const variantSummaryViewSchema = z.strictObject({
   /** `BuildVariant.key`. */
   key: z.string(),
@@ -125,7 +125,7 @@ export const importStatusViewSchema = z.strictObject({
 });
 export type ImportStatusView = z.infer<typeof importStatusViewSchema>;
 
-/** The matchup bar at the bottom of champ select. */
+/** The candidate focused in champ select. */
 export const matchupFocusViewSchema = z.strictObject({
   championId: championIdSchema,
   /** The enemy in my role; null while it is unknown. */
@@ -145,6 +145,48 @@ export const personalListsViewSchema = z.strictObject({
   hidden: z.array(championIdSchema),
 });
 export type PersonalListsView = z.infer<typeof personalListsViewSchema>;
+
+/** How the sheet's champion does against an enemy, or with an ally (D-163). */
+export const sheetPairViewSchema = z.strictObject({
+  role: roleSchema,
+  /** null: nobody shows a champion in this role yet. */
+  championId: championIdSchema.nullable(),
+  /** The sheet champion's side, in percent; null without data. */
+  winRate: z.number().nullable(),
+  /** Points over or under what both champions' strength predicts; null without data. */
+  advantage: z.number().nullable(),
+  games: z.number().nonnegative(),
+  lowSample: z.boolean(),
+  loading: z.boolean(),
+});
+export type SheetPairView = z.infer<typeof sheetPairViewSchema>;
+
+export const sheetRowViewSchema = z.strictObject({ championId: championIdSchema, winRate: z.number() });
+export type SheetRowView = z.infer<typeof sheetRowViewSchema>;
+
+/** The panel that rises when a champion is clicked in a list (D-163). */
+export const championSheetViewSchema = z.strictObject({
+  championId: championIdSchema,
+  badges: z.array(badgeKindSchema),
+  /** In my role; null when the tier list does not have it. */
+  standing: z.strictObject({ winRate: z.number(), position: countSchema, of: countSchema }).nullable(),
+  /** The page of the shown variant, keystone first; empty while loading. */
+  runeIds: z.array(runeIdSchema),
+  spells: spellPairSchema.nullable(),
+  core: z.array(itemIdSchema),
+  /** Their team, in lane order. */
+  enemies: z.array(sheetPairViewSchema),
+  /** My team without me, in lane order. */
+  allies: z.array(sheetPairViewSchema),
+  /** null while loading. The worst first in `strugglesInto` and `worstWith`. */
+  matchups: z
+    .strictObject({ goodInto: z.array(sheetRowViewSchema), strugglesInto: z.array(sheetRowViewSchema) })
+    .nullable(),
+  synergies: z
+    .strictObject({ bestWith: z.array(sheetRowViewSchema), worstWith: z.array(sheetRowViewSchema) })
+    .nullable(),
+});
+export type ChampionSheetView = z.infer<typeof championSheetViewSchema>;
 
 export const champSelectViewSchema = z.strictObject({
   enemyTeam: z.array(teamSlotViewSchema),
@@ -173,6 +215,8 @@ export const champSelectViewSchema = z.strictObject({
    */
   loading: z.strictObject({ counters: z.boolean(), duos: z.boolean() }),
   focus: matchupFocusViewSchema.nullable(),
+  /** null until a champion is clicked. */
+  sheet: championSheetViewSchema.nullable(),
   lists: personalListsViewSchema,
   /** I locked my champion: the shell shows *Picks · Build* and the build view opens (D-052). */
   locked: z.boolean(),

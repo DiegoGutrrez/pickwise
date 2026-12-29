@@ -808,6 +808,10 @@ function canAnswer<T>(source: StatsSourcePort, request: Request<T>, currentPatch
   if (request.kind === 'roleRates' && !source.getRoleRates) return false;
   if (request.kind === 'builds' && !source.getBuildVariants) return false;
   if (request.kind === 'itemStats' && !source.getItemStats) return false;
+  // An opponent in another lane (the champion sheet): not every source has those matchups.
+  const crossLane =
+    request.kind === 'matchups' && request.otherRole !== null && request.otherRole !== request.role;
+  if (crossLane && !capability.otherLanes) return false;
   const { tier, region, patch } = request.filters;
   if (capability.patches === 'current' && patch !== null && currentPatch !== null && patch !== currentPatch) {
     return false;

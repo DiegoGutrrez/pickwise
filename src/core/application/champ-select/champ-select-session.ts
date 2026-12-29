@@ -24,6 +24,25 @@ import type { DataService, DataUpdate } from '../data/data-service';
 import type { CacheKey } from '../ports';
 import { DataSlot, type SlotData } from './data-slot';
 
+/** One champion of the draft as the champion sheet sees it: how the sheet's champion does against or with it. */
+export interface SheetPair {
+  role: Role;
+  championId: ChampionId | null;
+  /** From the sheet champion's side; null without data. */
+  stat: MergedStat | null;
+  loading: boolean;
+}
+
+export interface SheetData {
+  championId: ChampionId;
+  /** Their team, one per role, and mine without me. */
+  enemies: SheetPair[];
+  allies: SheetPair[];
+  /** Its matchups in my role and its synergies with my duo's role; null while they load. */
+  matchups: MergedStat[] | null;
+  synergies: MergedStat[] | null;
+}
+
 /** Enemies with at least this chance of playing my role get their matchups loaded ahead (M10). */
 export const PREFETCH_LANER_CHANCE = 0.1;
 
@@ -53,6 +72,8 @@ export class ChampSelectSession {
   private timer: { remainingMs: number; at: number } | null = null;
   private overrides: RoleOverrides = {};
   private focusId: ChampionId | null = null;
+  /** The champion whose sheet was asked for: the last one clicked, whatever the focus follows later. */
+  private sheetId: ChampionId | null = null;
   private lockedId: ChampionId | null = null;
   private counterSort: CounterSort | undefined;
   private blindSort: BlindSort | undefined;
@@ -71,6 +92,12 @@ export class ChampSelectSession {
   /** The item figures of the locked champion, for its situational items. */
   private readonly items: DataSlot<ItemStats>;
   private readonly prefetched = new Set<string>();
+  /** The champion sheet: its own matchups and synergies… */
+  private readonly sheetMatchups: DataSlot<MergedStat>;
+  private readonly sheetSynergies: DataSlot<MergedStat>;
+  /** …and those of the draft by role, asked from their side, so they serve every champion clicked. */
+  private readonly foes = new Map<Role, DataSlot<MergedStat>>();
+  private readonly mates = new Map<Role, DataSlot<MergedStat>>();
 
   constructor(private readonly deps: ChampSelectSessionDeps) {
     const changed = (): void => deps.onChange();
@@ -83,6 +110,8 @@ export class ChampSelectSession {
     this.counters = new DataSlot(changed);
     this.items = new DataSlot(changed);
     this.duos = new DataSlot(changed);
+    this.sheetMatchups = new DataSlot(changed);
+    this.sheetSynergies = new DataSlot(changed);
   }
 
   // ── What the League client says ──────────────────────────────────────────────────────────────────
@@ -95,7 +124,7 @@ export class ChampSelectSession {
     if (next === this.state) return false;
     this.state = next;
 
-    // After I lock, the matchup panel follows my pick, also when a trade changes it (ui-window.md).
+    // After I lock, the focus follows my pick, also when a trade changes it (ui-window.md).
     const locked = myCell(next)?.championId ?? null;
     if (locked !== this.lockedId) {
       this.lockedId = locked;
@@ -112,6 +141,12 @@ export class ChampSelectSession {
     this.timer = null;
     this.overrides = {};
     this.focusId = null;
+    this.sheetId = null;
+    this.sheetMatchups.clear();
+    this.sheetSynergies.clear();
+    for (const slot of [...this.foes.values(), ...this.mates.values()]) slot.clear();
+    this.foes.clear();
+    this.mates.clear();
     this.lockedId = null;
     this.counterSort = undefined;
     this.blindSort = undefined;
@@ -153,6 +188,7 @@ export class ChampSelectSession {
   focus(championId: ChampionId | null): void {
     if (this.state === null) return;
     this.focusId = championId;
+    this.sheetId = championId;
     this.sync();
   }
 
@@ -172,6 +208,53 @@ export class ChampSelectSession {
 
   get focused(): ChampionId | null {
     return this.focusId;
+  }
+
+  /** What the champion sheet shows; null until a champion is clicked. */
+  sheet(): SheetData | null {
+    const championId = this.sheetId;
+    if (!this.state || championId === null) return null;
+    const mine = this.myRole();
+    const roles = this.roles();
+    const duo = this.duoRole();
+    const pair = (
+      role: Role,
+      other: ChampionId | null,
+      slot: DataSlot<MergedStat> | undefined,
+      find: ChampionId,
+    ): SheetPair => ({
+      role,
+      championId: other,
+      stat: other === null ? null : (slot?.value?.data.find((stat) => stat.championId === find) ?? null),
+      loading: other !== null && (slot?.loading ?? false),
+    });
+    return {
+      championId,
+      enemies: ROLES.map((role) =>
+        pair(
+          role,
+          this.enemyIn(role, roles),
+          role === mine ? this.counters : this.foes.get(role),
+          championId,
+        ),
+      ),
+      // With my duo, its synergies list the champions of my role; so do the others'.
+      allies: ROLES.filter((role) => role !== mine).map((role) =>
+        pair(
+          role,
+          role === duo ? (this.duo()?.championId ?? null) : this.allyIn(role),
+          role === duo ? this.duos : this.mates.get(role),
+          championId,
+        ),
+      ),
+      matchups: this.sheetMatchups.value?.data ?? (this.sheetMatchups.loading ? null : []),
+      synergies: this.sheetSynergies.value?.data ?? (this.sheetSynergies.loading ? null : []),
+    };
+  }
+
+  /** My role's tier list, for the champion sheet's header. */
+  roleStats(): MergedStat[] {
+    return this.blindList().value?.data ?? [];
   }
 
   /** The champion I locked. */
@@ -393,6 +476,7 @@ export class ChampSelectSession {
       );
     }
     this.syncLanes(filters, f);
+    this.syncSheet(filters, f);
   }
 
   /** The other lanes, last, so they never delay my own data. Only once I lock: no view shows them before. */
@@ -413,9 +497,52 @@ export class ChampSelectSession {
     }
   }
 
+  /** Nothing is asked until a champion is clicked. */
+  private syncSheet(filters: Filters, f: string): void {
+    const championId = this.sheetId;
+    if (championId === null) return;
+    const { data } = this.deps;
+    const mine = this.myRole();
+    const duo = this.duoRole();
+    this.sheetMatchups.load(`${championId}|${mine}|${f}`, () =>
+      data.getMatchups({ championId, role: mine, opponentRole: mine, filters }),
+    );
+    this.sheetSynergies.load(`${championId}|${mine}|${duo}|${f}`, () =>
+      data.getSynergies({ championId, role: mine, allyRole: duo, filters }),
+    );
+    const roles = this.roles();
+    for (const role of ROLES) {
+      if (role === mine) continue;
+      this.loadByRole(this.foes, role, this.enemyIn(role, roles), `${mine}|${f}`, (enemy) =>
+        data.getMatchups({ championId: enemy, role, opponentRole: mine, filters }),
+      );
+      // My duo's synergies are already loaded for the duos list.
+      this.loadByRole(this.mates, role, role === duo ? null : this.allyIn(role), `${mine}|${f}`, (ally) =>
+        data.getSynergies({ championId: ally, role, allyRole: mine, filters }),
+      );
+    }
+  }
+
+  private loadByRole(
+    slots: Map<Role, DataSlot<MergedStat>>,
+    role: Role,
+    championId: ChampionId | null,
+    ask: string,
+    fetch: (championId: ChampionId) => ReturnType<ChampSelectSessionDeps['data']['getMatchups']>,
+  ): void {
+    if (championId === null) {
+      slots.get(role)?.clear();
+      slots.delete(role);
+      return;
+    }
+    let slot = slots.get(role);
+    if (!slot) slots.set(role, (slot = new DataSlot(() => this.deps.onChange())));
+    slot.load(`${championId}|${ask}`, () => fetch(championId));
+  }
+
   /** Fresher data arrived (the data service refreshed it in the background): read again what is on screen. */
   dataUpdated({ key }: DataUpdate): void {
-    void this.slotOf(key)?.reload();
+    for (const slot of this.slotsOf(key)) void slot.reload();
   }
 
   /** Reads everything on screen again, for example when the sources to combine change. */
@@ -430,29 +557,46 @@ export class ChampSelectSession {
         this.items,
         ...this.lanes.values(),
         ...this.builds.values(),
+        this.sheetMatchups,
+        this.sheetSynergies,
+        ...this.foes.values(),
+        ...this.mates.values(),
       ].map((slot) => slot.reload()),
     );
   }
 
-  private slotOf(
-    key: CacheKey,
-  ): DataSlot<MergedStat> | DataSlot<RoleRates> | DataSlot<BuildVariant> | DataSlot<ItemStats> | undefined {
+  private slotsOf(key: CacheKey): { reload: () => Promise<void> }[] {
+    const found = (...slots: (DataSlot<MergedStat> | undefined | false)[]) => slots.filter((slot) => !!slot);
+    const { role, otherRole, subject } = key;
     switch (key.kind) {
       case 'tierList':
-        return key.role === 'UTILITY' ? this.tierList : this.roleTierList;
+        return [role === 'UTILITY' ? this.tierList : this.roleTierList];
       case 'roleRates':
-        return this.roleRates;
-      case 'matchups':
-        if (key.role === null || key.subject !== this.enemyIn(key.role)) return undefined;
-        return key.role === this.myRole() ? this.counters : this.lanes.get(key.role);
+        return [this.roleRates];
+      case 'matchups': {
+        if (role === null) return [];
+        const mine = this.myRole();
+        const laner = subject === this.enemyIn(role);
+        if (role === mine) {
+          return found(laner && this.counters, subject === this.sheetId && this.sheetMatchups);
+        }
+        // Against another lane: for the sheet. Against its own: the lanes of the build view (D-149).
+        return found(laner && (otherRole === mine ? this.foes.get(role) : this.lanes.get(role)));
+      }
       case 'synergies':
-        return key.subject === this.duo()?.championId ? this.duos : undefined;
-      case 'builds':
-        return key.subject === null ? undefined : this.builds.get(key.subject);
+        return found(
+          subject === this.duo()?.championId && role === this.duoRole() && this.duos,
+          subject === this.sheetId && role === this.myRole() && this.sheetSynergies,
+          role !== null && subject === this.allyIn(role) && this.mates.get(role),
+        );
+      case 'builds': {
+        const slot = subject === null ? undefined : this.builds.get(subject);
+        return slot ? [slot] : [];
+      }
       case 'itemStats':
-        return key.subject === this.lockedId ? this.items : undefined;
+        return subject === this.lockedId ? [this.items] : [];
       default:
-        return undefined;
+        return [];
     }
   }
 }

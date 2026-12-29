@@ -27,7 +27,10 @@ function useRowEvents(ctx: RowContext, championId: number, tipContent: () => Rea
   const tip = useTip();
   return {
     'aria-pressed': ctx.selectedId === championId,
-    onClick: () => ctx.onSelect(championId),
+    onClick: () => {
+      tip.hide();
+      ctx.onSelect(championId);
+    },
     onMouseEnter: (event: React.MouseEvent<HTMLElement>) => tip.show(event.currentTarget, tipContent()),
     onMouseLeave: () => tip.hide(),
     onFocus: (event: React.FocusEvent<HTMLElement>) => tip.show(event.currentTarget, tipContent()),

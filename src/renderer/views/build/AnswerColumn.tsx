@@ -7,7 +7,7 @@ import { ItemGroups } from '../../components/ItemGroups';
 import { JungleCompanions, SupportUpgrades } from '../../components/QuestItems';
 import { formatCount, formatShare } from '../../lib/format';
 import type { Ability, BuildVariantView, BuildView, AppState } from '../../../shared/contract';
-import { importStatusText, variantLabel } from '../champ-select/MatchupBar';
+import { importStatusText, variantLabel } from './import-text';
 
 /** Flash's summoner spell ID; the import puts it on the key from the settings (D-052). */
 export const FLASH_ID = 4;

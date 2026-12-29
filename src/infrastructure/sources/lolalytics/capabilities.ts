@@ -21,7 +21,7 @@ const globalOnly: QueryCapability = {
 export const LOLALYTICS_CAPABILITIES: SourceCapabilities = {
   queries: {
     tierList: everything,
-    matchups: globalOnly,
+    matchups: { ...globalOnly, otherLanes: true },
     synergies: everything,
     roleRates: everything,
     builds: globalOnly,

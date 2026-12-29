@@ -149,6 +149,8 @@ export interface QueryCapability {
   fixedRegion?: Region;
   /** `any`: the source takes a patch parameter; `current`: it only serves the current patch. */
   patches: 'current' | 'any';
+  /** Matchups only: the opponent may play another role. Without it, only lane opponents. */
+  otherLanes?: boolean;
 }
 
 export interface SourceCapabilities {

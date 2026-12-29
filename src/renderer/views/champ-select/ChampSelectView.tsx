@@ -5,9 +5,9 @@ import { SkeletonRows } from '../../components/data';
 import { GameIcon, PositionIcon } from '../../components/icons';
 import type { MenuAnchor } from '../../components/overlays';
 import type { ChampSelectView as ChampSelectVm, AppState } from '../../../shared/contract';
+import { ChampionSheet } from './ChampionSheet';
 import { ListMenu } from './ListMenu';
 import { BestRow, ListRow, type RowContext } from './lists';
-import { MatchupBar } from './MatchupBar';
 import { TeamBans } from './TeamBans';
 import { TeamStrip } from './TeamStrip';
 
@@ -16,7 +16,7 @@ const BLIND_SORT_MODES = ['winRate', 'pickRate'] as const;
 
 /**
  * Champ select (D-040): enemy team and the counters | my team and the duos | best picks, read left to
- * right, with the matchup bar at the bottom. With no enemy laner the counters column is the blind list;
+ * right. With no enemy laner the counters column is the blind list;
  * with no duo pick the duos wait; best picks says what it is waiting for (D-045).
  */
 export function ChampSelectView({ state, view }: { state: AppState; view: ChampSelectVm }) {
@@ -27,6 +27,8 @@ export function ChampSelectView({ state, view }: { state: AppState; view: ChampS
   const [menu, setMenu] = useState<{ championId: number; anchor: MenuAnchor; element: HTMLElement } | null>(
     null,
   );
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const closeSheet = useCallback(() => setSheetOpen(false), []);
 
   const enemy = view.enemyLanerId;
   const duo = view.myDuoId;
@@ -51,8 +53,11 @@ export function ChampSelectView({ state, view }: { state: AppState; view: ChampS
       tier: t(`tier.${state.filters.tier}`),
       region: t(`region.${state.filters.region}`),
     }),
-    selectedId: view.focus?.championId ?? null,
-    onSelect: (championId) => intent('focusCandidate', { championId }),
+    selectedId: sheetOpen ? (view.focus?.championId ?? null) : null,
+    onSelect: (championId) => {
+      setSheetOpen(true);
+      intent('focusCandidate', { championId });
+    },
     onListMenu: (championId, element, point) =>
       setMenu({ championId, element, anchor: { kind: 'point', x: point.x, y: point.y } }),
   };
@@ -205,7 +210,9 @@ export function ChampSelectView({ state, view }: { state: AppState; view: ChampS
         </section>
       </main>
 
-      {view.focus && <MatchupBar focus={view.focus} role={view.myRole} />}
+      {sheetOpen && view.sheet && (
+        <ChampionSheet sheet={view.sheet} state={state} view={view} onClose={closeSheet} />
+      )}
 
       {menu && (
         <ListMenu championId={menu.championId} anchor={menu.anchor} lists={view.lists} onClose={closeMenu} />

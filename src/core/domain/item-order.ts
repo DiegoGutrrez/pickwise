@@ -16,7 +16,7 @@ type Items = ReadonlyMap<ItemId, ItemInfo>;
 export const OPTIONS_PER_SLOT = 3;
 /** A finished item from this price counts as a legendary. */
 const LEGENDARY_GOLD = 1600;
-/** 🧪 Items bought earlier than this on average (0 is the first item) are not offered as a 4th, 5th or 6th. */
+/** 🧪 Items bought earlier than this on average (0 is the first item) are not offered after the core. */
 const LATE_FROM = 2;
 
 /** The game sells only one item of each of these passives. */
@@ -48,11 +48,23 @@ export function isLegendary(id: ItemId, items: Items): boolean {
   );
 }
 
+/** Places after the core: the 4th, 5th and 6th item. */
+const LATE_PLACES = 3;
+
+/**
+ * A bot laner's quest gives the boots a slot of their own, so there is a 7th item (D-148). Without boots in
+ * the build (Cassiopeia) that slot stays empty.
+ */
+const latePlaces = (build: BuildVariant, planned: readonly ItemId[], items: Items) =>
+  LATE_PLACES + (build.role === 'BOTTOM' && planned.some((id) => isBoots(id, items)) ? 1 : 0);
+
 export interface ItemOrder {
-  /** The items in order: the core's places first, then the 4th, 5th and 6th. */
+  /** The items in order: the core's places first, then the later ones. */
   path: ItemId[];
   /** How many places the core has. */
   coreSize: number;
+  /** How many places there are after it. */
+  latePlaces: number;
   /** The core is still the build's, so its win rate holds. */
   ownCore: boolean;
 }
@@ -71,13 +83,19 @@ export function itemOrder(build: BuildVariant, owned: ReadonlySet<ItemId>, items
 
   const path = [...mine, ...pending];
   /* The build may have no item for the last places: what I buy still fits there. */
+  const late = coreSize > 0 ? latePlaces(build, planned, items) : 0;
   const boots = planned.flatMap((id, index) => (isBoots(id, items) ? [{ id, index }] : []));
-  path.splice(Math.max(planned.length, coreSize > 0 ? coreSize + 3 : 0) - boots.length);
+  path.splice((late > 0 ? coreSize + late : planned.length) - boots.length);
   for (const { id, index } of boots) path.splice(index, 0, id);
 
   const core = planned.slice(0, coreSize);
   const ownCore = path.slice(0, coreSize).every((id) => core.includes(id));
-  return { path: ownCore ? [...core, ...path.slice(coreSize)] : path, coreSize, ownCore };
+  return {
+    path: ownCore ? [...core, ...path.slice(coreSize)] : path,
+    coreSize,
+    latePlaces: late,
+    ownCore,
+  };
 }
 
 // ─── The options of a place ──────────────────────────────────────────────────────────────────────────
@@ -150,7 +168,7 @@ function withPick(path: readonly ItemId[], place: number, pick: ItemId, items: I
 }
 
 /**
- * The options of the 4th, 5th and 6th place: the build's own item, then what players buy there, then
+ * The options of each place after the core: the build's own item, then what players buy there, then
  * situational items up to three. With `advice`, what this game asks for goes ahead, and the item that suits
  * the game best takes the last one if it is not there (D-145). A place already bought shows only what I bought.
  * One option of each place is recommended, and the next places count on it (D-144).
@@ -170,8 +188,9 @@ export function slotOptions(
   const available = (id: ItemId) => canBuy(id, owned, items);
   const filled = new Set<ItemId>();
 
-  return [4, 5, 6].map((slot) => {
-    const place = coreSize + slot - 4;
+  return Array.from({ length: order.latePlaces }, (_, index) => {
+    const slot = index + 4;
+    const place = coreSize + index;
     const own = path[place];
     const before = path.slice(0, place);
     const need = (id: ItemId) => advice?.need(id, before) ?? null;

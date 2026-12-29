@@ -21,6 +21,7 @@ export function defaultSettings(): Settings {
     personal: { comfortPicks: true },
     experimental: { twoVsTwo: false, importOnLockIn: false }, // D-016
     build: { flashKey: 'F' },
+    sounds: { objectives: false, volume: 50 }, // D-157, D-160
     window: { interfaceSize: 100, placement: null }, // D-056
     language: 'en', // D-032
     client: { lockfilePath: null },

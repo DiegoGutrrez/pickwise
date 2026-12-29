@@ -65,10 +65,6 @@
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
 }
-.ig-rec {
-  font-weight: 600;
-  color: var(--color-up);
-}
 .ig-gm {
   font-weight: 600;
   color: var(--ig-game);
@@ -108,15 +104,15 @@
 }
 
 /* ── Build tabs ── */
-/* My champion, left of its builds and what each gives, as tall as both rows. */
+/* My champion, left of its builds and as tall as them. */
 .ig-tabrow {
   display: flex;
   align-items: flex-start;
   gap: 12px;
 }
 .ig-tabrow .ig-champ {
-  width: 76px;
-  height: 76px;
+  width: 64px;
+  height: 64px;
   flex: none;
   border-radius: 14px;
 }
@@ -128,11 +124,13 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-bottom: 6px;
 }
 .ig-tabs button {
   display: grid;
-  padding: 7px 12px;
+  align-content: center;
+  gap: 3px;
+  height: 64px;
+  padding: 0 16px;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -149,11 +147,11 @@
   color: var(--color-text);
 }
 .ig-t1 {
-  font-size: 15.5px;
+  font-size: 19px;
   font-weight: 500;
 }
 .ig-t2 {
-  font-size: 12px;
+  font-size: 14.5px;
   font-variant-numeric: tabular-nums;
 }
 .ig-sktab {
@@ -388,6 +386,31 @@
   color: var(--ig-game);
 }
 
+/* A bot laner has a 7th item (D-148): less air, and the win rates go under the names. */
+.ig-slots.is-long {
+  grid-template-columns: auto auto repeat(4, minmax(0, 1fr));
+  gap: 22px;
+}
+.is-long .ig-core {
+  gap: 4px;
+}
+.is-long .ig-op {
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 12px;
+}
+.is-long .ig-op .ig-ic {
+  grid-row: span 2;
+}
+.is-long .ig-op .ig-v {
+  grid-column: 2;
+  font-size: 15px;
+}
+.is-long .ig-op.own .ig-ic,
+.is-long .ig-op.pick .ig-ic {
+  width: 44px;
+  height: 44px;
+}
+
 /* ── Skill order ── */
 .ig-sup {
   margin-top: 16px;
@@ -548,7 +571,9 @@
   margin-top: 8px;
 }
 .ig-kpis > div {
-  display: grid;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   line-height: 1.1;
 }
 .ig-kpis .ig-v {
@@ -629,20 +654,13 @@
   height: 30px;
   border-radius: 50%;
 }
-.ig-evr .ig-t {
-  line-height: 1.25;
-}
-.ig-evr .ig-t b {
-  display: block;
+.ig-evr > b {
   font-size: 15px;
 }
-.ig-evr .ig-t span {
-  font-size: 12.5px;
-  color: var(--color-muted);
-}
 .ig-nv {
-  display: grid;
-  justify-items: end;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
   line-height: 1.1;
 }
 .ig-nv .ig-v {
@@ -1037,25 +1055,67 @@ button.ig-row.asks:focus-visible {
   line-height: 1.35;
   color: var(--color-muted);
 }
-.ig-tm {
-  display: grid;
-  justify-items: end;
+.ig-ob > .ig-v {
   line-height: 1.1;
-}
-.ig-tm .ig-v {
   font-size: 24px;
   font-weight: 300;
   font-variant-numeric: tabular-nums;
 }
-.ig-tm .ig-k {
-  font-size: 12px;
-  color: var(--color-muted);
-}
-.ig-ob.soon .ig-tm .ig-v {
+.ig-ob.soon > .ig-v {
   color: var(--color-warn);
 }
 .ig-ob.gone {
   opacity: 0.5;
+}
+
+/* ── Team damage: thin lines under the objectives ── */
+.ig-dm {
+  padding: 0 8px;
+}
+.ig-objs + .ig-dm {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-line);
+}
+.ig-dm-r {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 0;
+  font-size: 13.5px;
+  line-height: 17px;
+}
+.ig-dm .dmg {
+  height: 6px;
+  margin: 0;
+}
+.ig-dm-n {
+  display: flex;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* In the tooltip, one line per champion. */
+.ig-dm-c {
+  display: grid;
+  grid-template-columns: 24px 74px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.ig-dm-c .gi {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+.ig-dm-c .dmg {
+  margin: 0;
+}
+.ig-dm-c > :last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 1500px) {
   .ig-bd {
@@ -1092,6 +1152,38 @@ button.ig-row.asks:focus-visible {
     height: 36px;
   }
   .ig-ot .ig-name {
+    font-size: 13.5px;
+  }
+  .ig-slots.is-long {
+    gap: 14px;
+  }
+  .is-long .ig-core {
+    gap: 2px;
+  }
+  .is-long .ig-st {
+    width: 66px;
+    font-size: 12px;
+  }
+  .is-long .ig-st .gi {
+    width: 48px;
+    height: 48px;
+  }
+  .is-long .ig-op {
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 9px;
+  }
+  .is-long .ig-op .ig-ic,
+  .is-long .ig-op.own .ig-ic,
+  .is-long .ig-op.pick .ig-ic {
+    width: 32px;
+    height: 32px;
+  }
+  .is-long .ig-op.pick {
+    margin: -6px -7px;
+    padding: 6px 7px;
+  }
+  .is-long .ig-op .ig-name,
+  .ig-slots.is-long .is-next .ig-op.pick .ig-name {
     font-size: 13.5px;
   }
 }

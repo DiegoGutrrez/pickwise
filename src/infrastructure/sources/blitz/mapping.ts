@@ -214,7 +214,7 @@ export function mapBuilds(rows: BuildRow[], championId: ChampionId, role: Role):
       skillOrders: row.skillOrders.map(skillOrder).sort(byGames),
       startingItems: row.startingItems.map(itemSet).sort(byGames),
       core,
-      slots: mainCore ? slotsAfterCore(row, mainCore.items) : [],
+      slots: mainCore ? slotsAfterCore(row, mainCore.items, role) : [],
       byGameLength: null,
       games: row.games,
       wins: row.wins,
@@ -330,17 +330,19 @@ export function maxOrderOf(sequence: Ability[]): Ability[] {
  * The options for the 4th, 5th and 6th item, for the recommended core (D-090). Blitz gives, for a core, the sets of
  * items bought after it (one, two or three items, IDs sorted, not in buy order), so the order is rebuilt
  * along the most played path: the 4th item options are the single items; the 5th are the second item of the
- * pairs that hold the most played 4th item; the 6th, the third item of the triples that hold both.
+ * pairs that hold the most played 4th item; the 6th, the third item of the triples that hold both. A bot
+ * laner has a 7th place (D-148), from the sets of four; in other roles those are items bought after a sale.
  * `pickRate` is the share of the slot's options, not of all games.
  */
-export function slotsAfterCore(row: BuildRow, core: ItemId[]): ItemSlotStats[] {
+export function slotsAfterCore(row: BuildRow, core: ItemId[], role: Role): ItemSlotStats[] {
   const key = [...core].sort((a, b) => a - b).join(',');
   const after = row.itemsAfterCore[key];
   if (!after) return [];
 
   const path: ItemId[] = [];
   const slots: ItemSlotStats[] = [];
-  for (const [index, slot] of ([4, 5, 6] as const).entries()) {
+  const places = role === 'BOTTOM' ? ([4, 5, 6, 7] as const) : ([4, 5, 6] as const);
+  for (const [index, slot] of places.entries()) {
     const sets = after[String(index + 1)] ?? [];
     const options = new Map<ItemId, Counts>();
     for (const set of sets) {

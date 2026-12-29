@@ -10,8 +10,10 @@ import {
   BuildSection,
   ExperimentalSection,
   LanguageSection,
+  SoundsSection,
   WindowSection,
 } from './OtherSections';
+import { SectionIcon } from './SectionIcon';
 import { SourcesSection } from './SourcesSection';
 import { ThresholdsSection } from './ThresholdsSection';
 import './settings.css';
@@ -24,12 +26,13 @@ const SECTIONS = [
   'thresholds',
   'display',
   'build',
+  'sounds',
   'experimental',
   'window',
   'language',
   'about',
 ] as const;
-type SectionId = (typeof SECTIONS)[number];
+export type SectionId = (typeof SECTIONS)[number];
 
 /** A section counts as current once its top is this close to the top of the column. */
 const SPY_OFFSET = 80;
@@ -55,6 +58,7 @@ export function SettingsView({ state, onBack }: { state: AppState; onBack: () =>
     thresholds: <ThresholdsSection state={state} />,
     display: <DisplaySection state={state} />,
     build: <BuildSection state={state} />,
+    sounds: <SoundsSection state={state} />,
     experimental: <ExperimentalSection state={state} />,
     window: <WindowSection state={state} />,
     language: <LanguageSection />,
@@ -101,6 +105,7 @@ export function SettingsView({ state, onBack }: { state: AppState; onBack: () =>
             aria-current={current === id ? 'true' : undefined}
             onClick={() => goTo(id)}
           >
+            <SectionIcon section={id} />
             {t(`settings.section.${id}`)}
           </button>
         ))}
@@ -119,7 +124,10 @@ export function SettingsView({ state, onBack }: { state: AppState; onBack: () =>
               if (element) sections.current.set(id, element);
             }}
           >
-            <h2 id={`h-${id}`}>{t(`settings.section.${id}`)}</h2>
+            <h2 id={`h-${id}`}>
+              <SectionIcon section={id} />
+              {t(`settings.section.${id}`)}
+            </h2>
             {body[id]}
           </section>
         ))}

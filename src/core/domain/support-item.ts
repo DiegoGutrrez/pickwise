@@ -3,6 +3,7 @@
  * both out of the builds, so they are added here (D-127).
  */
 import { buildFocus } from './focus';
+import { jungleStart } from './jungle-item';
 import { SUPPORT_ITEM_IDS } from './personal';
 import type { BuildVariant, FocusAxis, ItemId, ItemInfo, ItemSetStats, ItemStats } from './types';
 
@@ -37,10 +38,10 @@ const UPGRADE_BY_FOCUS: Partial<Record<FocusAxis, ItemId>> = {
   physicalDamage: BLOODSONG,
 };
 
-/** The most played starting items, with World Atlas first for a support. */
+/** The most played starting items: with World Atlas first for a support, with their companion for a jungler. */
 export function startingSet(build: BuildVariant): ItemSetStats | null {
   const most = [...build.startingItems].sort((a, b) => b.games - a.games)[0];
-  if (build.role !== 'UTILITY') return most ?? null;
+  if (build.role !== 'UTILITY') return jungleStart(build) ?? most ?? null;
   if (!most) return { items: [WORLD_ATLAS], games: 0, wins: 0 };
   if (most.items.some((id) => SUPPORT_ITEM_IDS.includes(id))) return most;
   return { ...most, items: [WORLD_ATLAS, ...most.items] };

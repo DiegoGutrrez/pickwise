@@ -1,22 +1,24 @@
+import { rememberedBuilds } from '../../domain/build-rates';
 import { allyChampion, enemyChampion, myCell, reduceChampSelect } from '../../domain/champ-select';
 import { duoCell, duoRole, roleOfMine } from '../../domain/duo';
 import { buildPanel } from '../../domain/panel';
 import { enemyRoleOdds, guessEnemyRoles, type RoleAssignment, type RoleOverrides } from '../../domain/roles';
-import type {
-  BlindSort,
-  BuildVariant,
-  ChampionId,
-  ChampionListEntry,
-  ChampSelectSnapshot,
-  ChampSelectState,
-  CounterSort,
-  Filters,
-  ItemStats,
-  MergedStat,
-  PanelData,
-  Role,
-  RoleRates,
-  Settings,
+import {
+  ROLES,
+  type BlindSort,
+  type BuildVariant,
+  type ChampionId,
+  type ChampionListEntry,
+  type ChampSelectSnapshot,
+  type ChampSelectState,
+  type CounterSort,
+  type Filters,
+  type ItemStats,
+  type MergedStat,
+  type PanelData,
+  type Role,
+  type RoleRates,
+  type Settings,
 } from '../../domain/types';
 import type { DataService, DataUpdate } from '../data/data-service';
 import type { CacheKey } from '../ports';
@@ -61,8 +63,11 @@ export class ChampSelectSession {
   private readonly roleRates: DataSlot<RoleRates>;
   private readonly counters: DataSlot<MergedStat>;
   private readonly duos: DataSlot<MergedStat>;
+  /** Once I lock, the matchups of the enemies in the other roles, by role (D-149). */
+  private readonly lanes = new Map<Role, DataSlot<MergedStat>>();
   /** The builds of the focused and the locked champion, by champion. */
   private readonly builds = new Map<ChampionId, DataSlot<BuildVariant>>();
+  private readonly realistic = new Map<ChampionId, ReturnType<typeof rememberedBuilds>>();
   /** The item figures of the locked champion, for its situational items. */
   private readonly items: DataSlot<ItemStats>;
   private readonly prefetched = new Set<string>();
@@ -113,8 +118,11 @@ export class ChampSelectSession {
     this.roleTierList.clear();
     this.counters.clear();
     this.duos.clear();
+    for (const slot of this.lanes.values()) slot.clear();
+    this.lanes.clear();
     for (const slot of this.builds.values()) slot.clear();
     this.builds.clear();
+    this.realistic.clear();
     this.items.clear();
     this.prefetched.clear();
     return true;
@@ -194,10 +202,29 @@ export class ChampSelectSession {
 
   /** The enemy in my role. */
   enemyLaner(): ChampionId | null {
-    const roles = this.roles();
-    const mine = this.myRole();
-    const cell = this.state?.enemies.find((enemy) => roles[enemy.cellId] === mine);
+    return this.enemyIn(this.myRole());
+  }
+
+  private enemyIn(role: Role, roles = this.roles()): ChampionId | null {
+    const cell = this.state?.enemies.find((enemy) => roles[enemy.cellId] === role);
     return cell ? enemyChampion(cell) : null;
+  }
+
+  /** The ally the client puts in a role. Without roles (blind pick) nobody: who plays where is unknown. */
+  private allyIn(role: Role): ChampionId | null {
+    const cell = this.state?.myTeam.find((ally) => ally.assignedRole === role);
+    return cell ? allyChampion(cell) : null;
+  }
+
+  /** My team's champion of a role against the enemy's, once I lock (D-149). */
+  laneMatchup(role: Role): { stat: MergedStat | null; loading: boolean } {
+    const ally = this.allyIn(role);
+    if (ally === null || this.enemyIn(role) === null) return { stat: null, loading: false };
+    const slot = role === this.myRole() ? this.counters : this.lanes.get(role);
+    return {
+      stat: slot?.value?.data.find((stat) => stat.championId === ally) ?? null,
+      loading: slot?.loading ?? false,
+    };
   }
 
   /** The role my duo plays (D-117). */
@@ -270,11 +297,25 @@ export class ChampSelectSession {
     return { oldest, stale: slots.some((slot) => slot.stale) };
   }
 
-  /** The build variants of the focused or locked champion; null while they load. */
+  /** The build variants of the focused or locked champion, with realistic win rates; null while they load. */
   variantsOf(championId: ChampionId): BuildVariant[] | null {
     const slot = this.builds.get(championId);
     if (!slot || slot.loading) return null;
-    return slot.value?.data ?? [];
+    const variants = slot.value?.data;
+    if (!variants) return [];
+    let realistic = this.realistic.get(championId);
+    if (!realistic) this.realistic.set(championId, (realistic = rememberedBuilds()));
+    return realistic(variants, this.usualWinRate(championId));
+  }
+
+  /** The filters the builds of a champion really come from; null while they load. */
+  buildFilters(championId: ChampionId): Filters | null {
+    return this.builds.get(championId)?.value?.effective ?? null;
+  }
+
+  /** What a champion wins in my role, as in the blind list; null when the list does not have it. */
+  private usualWinRate(championId: ChampionId): number | null {
+    return this.blindList().value?.data.find((stat) => stat.championId === championId)?.wr ?? null;
   }
 
   /** The item figures of the locked champion; empty while they load. */
@@ -351,6 +392,25 @@ export class ChampSelectSession {
         data.getItemStats({ championId: locked, role: mine, filters }),
       );
     }
+    this.syncLanes(filters, f);
+  }
+
+  /** The other lanes, last, so they never delay my own data. Only once I lock: no view shows them before. */
+  private syncLanes(filters: Filters, f: string): void {
+    const roles = this.roles();
+    for (const role of ROLES) {
+      const enemy = this.enemyIn(role, roles);
+      if (this.lockedId === null || role === this.myRole() || enemy === null || this.allyIn(role) === null) {
+        this.lanes.get(role)?.clear();
+        this.lanes.delete(role);
+        continue;
+      }
+      let slot = this.lanes.get(role);
+      if (!slot) this.lanes.set(role, (slot = new DataSlot(() => this.deps.onChange())));
+      slot.load(`${enemy}|${f}`, () =>
+        this.deps.data.getMatchups({ championId: enemy, role, opponentRole: role, filters }),
+      );
+    }
   }
 
   /** Fresher data arrived (the data service refreshed it in the background): read again what is on screen. */
@@ -368,6 +428,7 @@ export class ChampSelectSession {
         this.counters,
         this.duos,
         this.items,
+        ...this.lanes.values(),
         ...this.builds.values(),
       ].map((slot) => slot.reload()),
     );
@@ -382,7 +443,8 @@ export class ChampSelectSession {
       case 'roleRates':
         return this.roleRates;
       case 'matchups':
-        return key.subject === this.enemyLaner() ? this.counters : undefined;
+        if (key.role === null || key.subject !== this.enemyIn(key.role)) return undefined;
+        return key.role === this.myRole() ? this.counters : this.lanes.get(key.role);
       case 'synergies':
         return key.subject === this.duo()?.championId ? this.duos : undefined;
       case 'builds':

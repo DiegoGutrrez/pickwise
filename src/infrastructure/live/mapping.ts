@@ -23,7 +23,9 @@ export function mapLiveGame(
       if (name) teamByName.set(name, player.team);
     }
   }
+  const mode = data.gameData.gameMode;
   return {
+    ...(mode === undefined ? {} : { mode }),
     gameTimeS: data.gameData.gameTime,
     players: data.allPlayers.map((player, index) => ({
       championKey: champions[index] ?? championKey(player.rawChampionName),

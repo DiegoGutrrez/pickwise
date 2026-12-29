@@ -113,6 +113,7 @@ const settingsSections = {
   personal: z.strictObject({ comfortPicks: z.boolean() }),
   experimental: z.strictObject({ twoVsTwo: z.boolean(), importOnLockIn: z.boolean() }),
   build: z.strictObject({ flashKey: z.enum(['D', 'F']) }),
+  sounds: z.strictObject({ objectives: z.boolean(), volume: z.int().min(0).max(100) }),
   window: z.strictObject({
     interfaceSize: interfaceSizeSchema,
     placement: windowPlacementSchema.nullable(),
@@ -136,6 +137,7 @@ export const settingsPatchSchema = z.strictObject({
   personal: settingsSections.personal.partial().optional(),
   experimental: settingsSections.experimental.partial().optional(),
   build: settingsSections.build.partial().optional(),
+  sounds: settingsSections.sounds.partial().optional(),
   window: settingsSections.window.partial().optional(),
   language: settingsSections.language.optional(),
   client: settingsSections.client.partial().optional(),

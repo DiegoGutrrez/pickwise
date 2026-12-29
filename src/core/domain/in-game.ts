@@ -126,11 +126,20 @@ export function goldToFinish(wanted: readonly ItemId[], owned: readonly LiveItem
 export const OBJECTIVE_TIMES = {
   dragon: { first: 300, respawn: 300 },
   elder: { respawn: 360, afterDragons: 4 },
+  /** One group of three for the whole game (D-157). */
+  grubs: { first: 480, gone: 885, group: 3 },
   herald: { first: 900, gone: 1185 },
   baron: { first: 1200, respawn: 360 },
 } as const;
 
-export type ObjectiveKind = 'dragon' | 'elder' | 'baron' | 'herald';
+/** The modes these times are for: the others have no such monsters, or at other times (D-157). */
+const TIMED_MODES: readonly string[] = ['CLASSIC', 'PRACTICETOOL'];
+
+export function hasObjectiveTimes(game: LiveGame): boolean {
+  return game.mode === undefined || TIMED_MODES.includes(game.mode);
+}
+
+export type ObjectiveKind = 'dragon' | 'elder' | 'baron' | 'grubs' | 'herald';
 
 export interface NextObjective {
   kind: ObjectiveKind;
@@ -138,7 +147,7 @@ export interface NextObjective {
   inS: number;
 }
 
-/** The next dragon, Baron and Herald, in that order. Herald drops out once taken or gone. */
+/** The next dragon, Baron, Voidgrubs and Herald, in that order. The last two drop out once taken or gone. */
 export function nextObjectives(events: readonly LiveEvent[], gameTimeS: number): NextObjective[] {
   const of = (...kinds: LiveEvent['kind'][]) => events.filter((e) => kinds.includes(e.kind));
   const last = (list: readonly LiveEvent[]) =>
@@ -164,6 +173,9 @@ export function nextObjectives(events: readonly LiveEvent[], gameTimeS: number):
     kind: 'baron',
     inS: until(lastBaron === null ? OBJECTIVE_TIMES.baron.first : lastBaron + OBJECTIVE_TIMES.baron.respawn),
   });
+  if (of('grubs').length < OBJECTIVE_TIMES.grubs.group && gameTimeS < OBJECTIVE_TIMES.grubs.gone) {
+    out.push({ kind: 'grubs', inS: until(OBJECTIVE_TIMES.grubs.first) });
+  }
   if (of('herald').length === 0 && gameTimeS < OBJECTIVE_TIMES.herald.gone) {
     out.push({ kind: 'herald', inS: until(OBJECTIVE_TIMES.herald.first) });
   }

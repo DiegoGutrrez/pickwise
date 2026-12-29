@@ -6,6 +6,8 @@ import { formatCount, formatSigned } from '../lib/format';
 import { GameIcon } from './icons';
 import { useTip } from './overlays';
 
+const OWNED_MARK = '✓';
+
 type Entry = ItemGroupView['items'][number];
 
 export function ItemGroups({
@@ -62,7 +64,9 @@ function GroupItem({ item, onPick }: { item: Entry; onPick: ((itemId: number) =>
     <>
       <GameIcon src={data.itemIcon(itemId)} alt={name} />
       {owned ? (
-        <span className="ug-v">{t('itemUse.owned')}</span>
+        <span className="ug-v" role="img" aria-label={t('itemUse.owned')}>
+          {OWNED_MARK}
+        </span>
       ) : impact === null ? (
         <span className="ug-v muted">{formatCount(cost)}</span>
       ) : (

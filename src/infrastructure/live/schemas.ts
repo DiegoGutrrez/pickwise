@@ -40,6 +40,9 @@ export const allGameDataSchema = z.object({
   }),
   allPlayers: z.array(playerSchema).min(1),
   events: z.object({ Events: z.array(eventSchema) }),
-  gameData: z.object({ gameTime: z.number().nonnegative() }),
+  gameData: z.object({
+    gameTime: z.number().nonnegative(),
+    gameMode: z.string().optional().catch(undefined),
+  }),
 });
 export type AllGameData = z.output<typeof allGameDataSchema>;

@@ -47,6 +47,8 @@ export interface LiveEvent {
 export type AbilityLevels = Record<'Q' | 'W' | 'E' | 'R', number>;
 
 export interface LiveGame {
+  /** The game's name for the mode, such as "CLASSIC"; missing when the reading does not give it. */
+  mode?: string;
   gameTimeS: number;
   players: LivePlayer[];
   /** Mine; the client gives nobody else's. */

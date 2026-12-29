@@ -3,7 +3,7 @@
  * game asks for, and the board.
  */
 import { isCompelling, type Need, type NeedKind } from '../../domain/advice';
-import { recommendedCore, recommendedVariant } from '../../domain/builds';
+import { recommendedCore } from '../../domain/builds';
 import { buildFocus, buildItems } from '../../domain/focus';
 import {
   finishedBoots,
@@ -13,15 +13,17 @@ import {
   laneGold,
   myPartner,
   myPlayer,
+  hasObjectiveTimes,
   nextObjectives,
 } from '../../domain/in-game';
 import { HAS_WOUNDS } from '../../domain/item-effects';
 import { itemGroups } from '../../domain/item-groups';
+import { hasCompanion } from '../../domain/jungle-item';
 import type { LiveGame, LivePlayer } from '../../domain/live';
 import { SUPPORT_ITEM_IDS } from '../../domain/personal';
 import { answersOf, type Situational } from '../../domain/situational';
 import { QUEST_DONE, startingSet, SUPPORT_UPGRADES, supportUpgrades } from '../../domain/support-item';
-import { magicShare } from '../../domain/threat';
+import { magicShare, usualDamage, usualDamageByChampion } from '../../domain/threat';
 import type { BuildVariant, ItemId, ItemInfo } from '../../domain/types';
 import type {
   EvidenceView,
@@ -31,12 +33,15 @@ import type {
   InGamePlanView,
   InGameSkillsView,
   InGameView,
+  TeamDamageView,
 } from '../../../shared/contract';
 import type { InGameSession } from '../in-game/in-game-session';
-import { groupsView, upgradeView } from './build-view';
+import { companionViews, groupsView, scopeOf, upgradeView } from './build-view';
 import { winRate } from './champ-select-view';
 
 const CONTROL_WARD: ItemId = 2055;
+/** 🧪 The impact of an item shows from this many games: with 50 it can be 10 points off (D-154). */
+const MIN_IMPACT_GAMES = 500;
 /** The game time until which missing the starting items still means "buy them". */
 const START_UNTIL_S = 90;
 
@@ -65,7 +70,6 @@ export function presentInGame(session: InGameSession, items: Items): InGameView 
   const builds = session.builds ?? [];
   const selected = session.selected;
   const asks = selected && session.ask(selected);
-  const recommended = recommendedVariant(builds);
   return {
     gameTimeS: game?.gameTimeS ?? null,
     paused: session.paused,
@@ -75,10 +79,9 @@ export function presentInGame(session: InGameSession, items: Items): InGameView 
       tier: session.buildFilters.tier,
       region: session.buildFilters.region,
     },
+    itemScope: scopeOf(session.itemFilters),
     loading: session.loading,
-    builds: builds.map((build) =>
-      buildView(build, recommended, items, itemsForGame(build, session.ask(build))),
-    ),
+    builds: builds.map((build) => buildView(build, items)),
     selectedBuildKey: selected?.key ?? null,
     plan: selected && asks ? planView(context, selected, asks) : null,
     skills: selected ? skillsView(context, selected) : null,
@@ -100,18 +103,14 @@ const loadingBoard = (): InGameBoardView => ({
     taken: null,
     souls: null,
   })),
+  damage: { ours: null, theirs: null },
 });
 
 /** The items of a build that answer what this game asks for. */
 const itemsForGame = (build: BuildVariant, asks: Situational | null) =>
   asks ? answersOf(buildItems(build), asks.options, asks) : [];
 
-function buildView(
-  build: BuildVariant,
-  recommended: BuildVariant | null,
-  items: Items,
-  forGame: readonly ItemId[],
-): InGameBuildView {
+function buildView(build: BuildVariant, items: Items): InGameBuildView {
   const core = recommendedCore(build.core, build.games)?.items ?? [];
   const lengths = build.byGameLength;
   const length = (l: { games: number; wins: number }) => ({ winRate: winRate(l) ?? 0, games: l.games });
@@ -123,8 +122,6 @@ function buildView(
     winRate: winRate(build) ?? 0,
     games: build.games,
     pickRate: build.pickRate ?? null,
-    recommended: build.key === recommended?.key,
-    fits: forGame.length > 0,
     focus: buildFocus(build, items),
     byGameLength: lengths && {
       short: length(lengths.under25),
@@ -144,6 +141,13 @@ function upgradesOf(context: Context, build: BuildVariant) {
     upgradeView(option, index === 0 && owned.has(QUEST_DONE) ? 'next' : 'later'),
   );
 }
+
+/** I have my starting item, or it is too late to ask for it: a jungle companion goes away once grown. */
+const isStarted = ({ game, owned, items }: Context, starting: ItemId | undefined): boolean =>
+  (game?.gameTimeS ?? 0) >= START_UNTIL_S ||
+  SUPPORT_ITEM_IDS.some((id) => owned.has(id)) ||
+  hasCompanion(owned) ||
+  (starting !== undefined && hasItem(starting, owned, items));
 
 function groupsOf({ session, items, owned }: Context, build: BuildVariant) {
   const groups = itemGroups(build, session.itemStats, items, { boots: finishedBoots(owned, items) === null });
@@ -203,9 +207,10 @@ function planView(context: Context, build: BuildVariant, asks: Situational): InG
     start: {
       items: [...startItems].map(([itemId, count]) => ({ itemId, count })),
       winRate: starting ? winRate(starting) : null,
-      bought: SUPPORT_ITEM_IDS.some((id) => owned.has(id)),
+      bought: isStarted(context, starting?.items[0]),
     },
     upgrades: upgradesOf(context, build),
+    companions: isStarted(context, starting?.items[0]) ? [] : companionViews(build),
     core: {
       items: coreIds.map((itemId) => {
         const boots = asks.boots?.pick === itemId ? asks.boots : null;
@@ -276,8 +281,14 @@ function adviceView(
   const { session, items, owned, me, game } = context;
   const { needs } = context;
   const stat = (id: ItemId) => session.itemStats.find((s) => s.itemId === id);
-  const impact = (id: ItemId) => stat(id)?.winRateImpact ?? null;
-  const games = (id: ItemId) => stat(id)?.games ?? null;
+  /* The source has boots in a handful of games, all lost more than won: that says nothing (D-154). */
+  const isBoots = (id: ItemId) => items.get(id)?.tags.includes('Boots') ?? false;
+  const known = (id: ItemId) => {
+    const found = stat(id);
+    return found && !isBoots(id) && found.games >= MIN_IMPACT_GAMES ? found : null;
+  };
+  const impact = (id: ItemId) => known(id)?.winRateImpact ?? null;
+  const games = (id: ItemId) => known(id)?.games ?? null;
   const cost = (id: ItemId) => Math.round(goldToFinish([id], me?.items ?? [], items));
   const needOf = (kind: string) => needs.find((n) => n.kind === kind);
   const championIds = (kinds: readonly string[]) => [
@@ -291,8 +302,7 @@ function adviceView(
   const order = asks?.order;
   const mine = order?.path ?? [];
   const inBuild = mine.find((id) => !hasItem(id, owned, items));
-  const secondPair = (id: ItemId) =>
-    finishedBoots(owned, items) !== null && (items.get(id)?.tags.includes('Boots') ?? false);
+  const secondPair = (id: ItemId) => finishedBoots(owned, items) !== null && isBoots(id);
 
   const next = ((): InGameAdviceView['next'] => {
     const of = (itemId: ItemId, reason: NonNullable<InGameAdviceView['next']>['reason']) => ({
@@ -309,11 +319,8 @@ function adviceView(
       return of(pinned, need ?? (mine.includes(pinned) ? 'build' : 'choice'));
     }
     if (!selected) return null;
-    const starting = startingSet(selected);
-    const support = SUPPORT_ITEM_IDS.some((id) => owned.has(id));
-    if (!support && (game?.gameTimeS ?? 0) < START_UNTIL_S && starting?.items[0] !== undefined) {
-      return of(starting.items[0], 'start');
-    }
+    const starting = startingSet(selected)?.items[0];
+    if (starting !== undefined && !isStarted(context, starting)) return of(starting, 'start');
     /* The upgrade is free once the quest is done, so it goes before anything to pay for. */
     const upgrade = supportUpgrades(selected, session.itemStats, items)[0];
     if (upgrade && owned.has(QUEST_DONE) && myUpgrade(context) === null) {
@@ -356,7 +363,7 @@ function adviceView(
       inBuild === undefined || !next || inBuild === next.itemId
         ? null
         : { itemId: inBuild, cost: cost(inBuild) },
-    noControlWard: !owned.has(CONTROL_WARD),
+    noControlWard: session.role === 'UTILITY' && !owned.has(CONTROL_WARD),
     situational: wanted.map(({ itemId, need }) => ({
       itemId,
       need,
@@ -384,6 +391,21 @@ function adviceView(
   };
 }
 
+/** From the champions, never from who is ahead: the user wants only that (D-158). */
+function teamDamage(session: InGameSession, players: readonly LivePlayer[]): TeamDamageView | null {
+  const keys = players.map((p) => p.championKey);
+  const split = usualDamage(keys);
+  return (
+    split && {
+      split,
+      champions: usualDamageByChampion(keys).map(({ championKey, ...rest }) => ({
+        championId: session.championByKey(championKey),
+        ...rest,
+      })),
+    }
+  );
+}
+
 function boardView({ session, items, me }: Context, game: LiveGame): InGameBoardView {
   const myTeam = me?.team ?? 'ORDER';
   const last = (kinds: readonly string[]) =>
@@ -394,15 +416,14 @@ function boardView({ session, items, me }: Context, game: LiveGame): InGameBoard
   };
   const dragons = game.events.filter((e) => e.kind === 'dragon' && e.team !== null);
   const ours = dragons.filter((e) => e.team === myTeam).length;
-  const objectives: InGameBoardView['objectives'] = nextObjectives(game.events, game.gameTimeS).map(
-    ({ kind, inS }) => ({
-      kind,
-      inS,
-      atS: Math.round(game.gameTimeS) + inS,
-      taken: kind === 'baron' ? taken(['baron']) : null,
-      souls: kind === 'dragon' && dragons.length > 0 ? { ours, theirs: dragons.length - ours } : null,
-    }),
-  );
+  const next = hasObjectiveTimes(game) ? nextObjectives(game.events, game.gameTimeS) : [];
+  const objectives: InGameBoardView['objectives'] = next.map(({ kind, inS }) => ({
+    kind,
+    inS,
+    atS: Math.round(game.gameTimeS) + inS,
+    taken: kind === 'baron' ? taken(['baron']) : null,
+    souls: kind === 'dragon' && dragons.length > 0 ? { ours, theirs: dragons.length - ours } : null,
+  }));
   const herald = taken(['herald']);
   if (herald) objectives.push({ kind: 'herald', inS: null, atS: null, taken: herald, souls: null });
   return {
@@ -419,5 +440,15 @@ function boardView({ session, items, me }: Context, game: LiveGame): InGameBoard
       event.team === null ? [] : [{ timeS: event.timeS, kind: event.kind, ours: event.team === myTeam }],
     ),
     objectives,
+    damage: {
+      ours: teamDamage(
+        session,
+        game.players.filter((p) => p.team === myTeam),
+      ),
+      theirs: teamDamage(
+        session,
+        game.players.filter((p) => p.team !== myTeam),
+      ),
+    },
   };
 }

@@ -6,12 +6,13 @@ import {
   counterSortSchema,
   isoDateTimeSchema,
   itemIdSchema,
+  regionSchema,
   roleSchema,
   runeIdSchema,
   runeSelectionSchema,
   sourceIdSchema,
   spellIdSchema,
-  type tierSchema,
+  tierSchema,
 } from './schemas';
 
 /**
@@ -247,6 +248,15 @@ export const supportUpgradeViewSchema = z.strictObject({
 });
 export type SupportUpgradeView = z.infer<typeof supportUpgradeViewSchema>;
 
+/** A jungle companion taken with a build, and what it is good for (D-151). */
+export const jungleCompanionViewSchema = z.strictObject({
+  itemId: itemIdSchema,
+  aim: z.enum(['stick', 'roam', 'shield']),
+  /** Its share among the companions taken with the build, 0 to 1. */
+  share: z.number().min(0).max(1),
+});
+export type JungleCompanionView = z.infer<typeof jungleCompanionViewSchema>;
+
 /** Why a variant is recommended, as structured reasons the renderer words (M13). */
 export const recommendReasonSchema = z.discriminatedUnion('kind', [
   /** The best win rate among the variants with enough games (D-090). */
@@ -277,6 +287,8 @@ export const buildVariantViewSchema = z.strictObject({
   core: z.array(z.strictObject({ itemId: itemIdSchema, cost: z.number().nonnegative() })),
   /** The most taken first; empty in other positions. */
   supportUpgrades: z.array(supportUpgradeViewSchema),
+  /** The most taken first; empty in other positions. */
+  companions: z.array(jungleCompanionViewSchema),
   situational: z.array(itemGroupViewSchema),
   skills: z
     .strictObject({
@@ -294,6 +306,28 @@ export const threatViewSchema = z.strictObject({
 });
 export type ThreatView = z.infer<typeof threatViewSchema>;
 
+/** My team's champion of a lane against the enemy's (D-149). */
+export const laneMatchupViewSchema = z.strictObject({
+  /** My team's side, in percent; null when a pick is missing or no source has the matchup. */
+  winRate: z.number().nullable(),
+  games: z.number().nonnegative(),
+  lowSample: z.boolean(),
+  loading: z.boolean(),
+});
+export type LaneMatchupView = z.infer<typeof laneMatchupViewSchema>;
+
+/** The ranks and region some data really comes from, which may not be the filters in use (D-153). */
+export const dataScopeSchema = z.strictObject({ tier: tierSchema, region: regionSchema });
+export type DataScope = z.infer<typeof dataScopeSchema>;
+
+/** Shares of damage by kind, 0 to 1. */
+export const damageSplitSchema = z.strictObject({
+  physical: z.number(),
+  magic: z.number(),
+  true: z.number(),
+});
+export type DamageSplitView = z.infer<typeof damageSplitSchema>;
+
 export const buildViewSchema = z.strictObject({
   championId: championIdSchema,
   role: roleSchema,
@@ -304,13 +338,19 @@ export const buildViewSchema = z.strictObject({
   /** Champion IDs in lane order; null for a slot nobody picked. */
   enemyTeam: z.array(championIdSchema.nullable()),
   myTeam: z.array(championIdSchema.nullable()),
+  /** In lane order, as the teams. */
+  laneMatchups: z.array(laneMatchupViewSchema),
   record: recordViewSchema.nullable(),
   note: z.string(),
-  /** Shares of the enemy team's damage, 0 to 1; null when unknown. */
-  damage: z.strictObject({ physical: z.number(), magic: z.number(), true: z.number() }).nullable(),
+  /** Shares of the enemy team's usual damage, 0 to 1; null when unknown. */
+  damage: damageSplitSchema.nullable(),
+  /** The same for my team, me included. */
+  myDamage: damageSplitSchema.nullable(),
   threats: z.array(threatViewSchema),
   /** Empty while loading (D-048). */
   variants: z.array(buildVariantViewSchema),
+  /** Where the variants come from; null while loading. */
+  scope: dataScopeSchema.nullable(),
   selectedVariantKey: z.string().nullable(),
   loading: z.boolean(),
   importStatus: z.strictObject({ ...importStatusViewSchema.shape, variantKey: z.string().nullable() }),

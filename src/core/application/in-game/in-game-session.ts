@@ -3,9 +3,11 @@
  * champion, and what I picked on screen. All of it is forgotten when the game ends.
  */
 import { gameNeeds, type Need } from '../../domain/advice';
+import { rememberedBuilds } from '../../domain/build-rates';
 import { recommendedVariant } from '../../domain/builds';
 import { gameValue, type GameValue } from '../../domain/game-value';
 import { teamGoldDifference, myPlayer } from '../../domain/in-game';
+import { withHiddenBoots, type SeenBoots } from '../../domain/hidden-boots';
 import type { LiveGame } from '../../domain/live';
 import { situational, type Situational } from '../../domain/situational';
 import { readGame, type GameState } from '../../domain/threat';
@@ -17,6 +19,7 @@ import type {
   ItemId,
   ItemInfo,
   ItemStats,
+  MergedStat,
   Role,
   Unsubscribe,
 } from '../../domain/types';
@@ -31,7 +34,7 @@ const NO_STATS: ItemStats[] = [];
 
 export interface InGameSessionDeps {
   live: LiveGamePort;
-  data: Pick<DataService, 'getBuildVariants' | 'getItemStats'>;
+  data: Pick<DataService, 'getBuildVariants' | 'getItemStats' | 'getTierList'>;
   champions: () => ReadonlyMap<ChampionId, ChampionInfo>;
   items: () => ReadonlyMap<ItemId, ItemInfo>;
   filters: () => Filters;
@@ -42,6 +45,8 @@ export class InGameSession {
   private stop: Unsubscribe | null = null;
   private reading: LiveGame | null = null;
   private stalled = false;
+  /** The boots each bot laner was last seen with (D-148). */
+  private readonly boots: SeenBoots = new Map();
   /** What champ select left: my champion and the variant I was looking at. */
   private picked: { championId: ChampionId; role: Role; variantKey: string | null } | null = null;
   private variantKey: string | null = null;
@@ -57,10 +62,14 @@ export class InGameSession {
   private samples: { timeS: number; difference: number }[] = [];
   private readonly buildSlot: DataSlot<BuildVariant>;
   private readonly itemSlot: DataSlot<ItemStats>;
+  /** My role's tier list, for what my champion really wins (D-150). */
+  private readonly tierSlot: DataSlot<MergedStat>;
+  private readonly realistic = rememberedBuilds();
 
   constructor(private readonly deps: InGameSessionDeps) {
     this.buildSlot = new DataSlot(deps.onChange);
     this.itemSlot = new DataSlot(deps.onChange);
+    this.tierSlot = new DataSlot(deps.onChange);
   }
 
   /** Called during champ select, so the game starts with my champion and my chosen build. */
@@ -94,8 +103,10 @@ export class InGameSession {
     this.answers.clear();
     this.held.clear();
     this.samples = [];
+    this.boots.clear();
     this.buildSlot.clear();
     this.itemSlot.clear();
+    this.tierSlot.clear();
   }
 
   get game(): LiveGame | null {
@@ -156,12 +167,20 @@ export class InGameSession {
     return (this.reading && myPlayer(this.reading)?.role) || this.picked?.role || 'UTILITY';
   }
 
+  /** With realistic win rates (D-150). */
   get builds(): BuildVariant[] | null {
-    return this.buildSlot.value?.data ?? null;
+    const builds = this.buildSlot.value?.data;
+    if (!builds) return null;
+    const mine = this.tierSlot.value?.data.find((stat) => stat.championId === this.championId);
+    return this.realistic(builds, mine?.wr ?? null);
   }
   /** The filters the builds really come from; null until they are here. */
   get buildFilters(): Filters | null {
     return this.buildSlot.value?.effective ?? null;
+  }
+  /** The same for the item figures. */
+  get itemFilters(): Filters | null {
+    return this.itemSlot.value?.effective ?? null;
   }
   get loading(): boolean {
     return this.buildSlot.loading;
@@ -199,13 +218,14 @@ export class InGameSession {
     void this.itemSlot.reload();
   }
 
-  private update(game: LiveGame | null): void {
-    if (!game) {
+  private update(shown: LiveGame | null): void {
+    if (!shown) {
       if (!this.reading || this.stalled) return;
       this.stalled = true;
       this.deps.onChange();
       return;
     }
+    const game = withHiddenBoots(shown, this.boots, this.selected, this.deps.items());
     this.reading = game;
     this.stalled = false;
     this.gameState = readGame(game, this.deps.items());
@@ -228,5 +248,9 @@ export class InGameSession {
     const ask = `${championId}|${query.role}|${JSON.stringify(query.filters)}`;
     this.buildSlot.load(ask, () => this.deps.data.getBuildVariants(query));
     this.itemSlot.load(ask, () => this.deps.data.getItemStats(query));
+    const { role, filters } = query;
+    this.tierSlot.load(`${role}|${JSON.stringify(filters)}`, () =>
+      this.deps.data.getTierList({ role, filters }),
+    );
   }
 }

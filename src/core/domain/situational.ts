@@ -8,7 +8,7 @@ import { buildFocus, buildItems, STAT_GOLD } from './focus';
 import { NO_FIT, type GameValue, type ItemFit } from './game-value';
 import { finishedBoots } from './in-game';
 import { HAS_WOUNDS } from './item-effects';
-import { trustedImpact } from './item-groups';
+import { bootsStats, DEFENSIVE_BOOTS, MIN_BOOTS_SHARE, trustedImpact } from './item-groups';
 import {
   canBuy,
   isLegendary,
@@ -36,11 +36,17 @@ const SWAP_GAME = 1.5;
 const HELD_POINTS = 0.75;
 /** From how many points a reason is worth saying. */
 const REASON_POINTS = 0.8;
-/** Boots with damage give more to who buys them than the rest, so they need a stronger reason to change. */
-const BOOTS_POINTS = { damage: 3.5, other: 2 } as const;
-const DAMAGE_BOOTS: readonly ItemId[] = [3006, 3008, 3020];
-/** Plated Steelcaps and Mercury's Treads: what the boots can change to. */
-const DEFENSIVE_BOOTS: readonly ItemId[] = [3047, 3111];
+/**
+ * What defensive boots must have over the build's own, in points (D-154): the first figure when this share of
+ * the build's players buy them, and so much more or less each time they are half or twice as common. With
+ * these figures they are recommended in about as many games as they are bought.
+ */
+const BOOTS_POINTS = { usual: 2, share: 0.17, perHalf: 0.5 } as const;
+/**
+ * Items bought this many places later on average are not recommended in a place (D-154): Guardian Angel is the
+ * last item of games already won, which is where its win rate comes from.
+ */
+const TOO_SOON = 2;
 /** An item my champion's players buy at least this often counts as one they buy. */
 const BOUGHT_SHARE = 0.01;
 /**
@@ -139,7 +145,7 @@ export function situational(
   };
 
   const planned = itemOrder(build, owned, items);
-  const boots = bootsFor(planned, { fit, need, held }, owned, items);
+  const boots = bootsFor(build, planned, { fit, need, held }, owned, items);
   const order: ItemOrder = boots
     ? { ...planned, path: planned.path.map((id) => (id === boots.own ? boots.pick : id)) }
     : planned;
@@ -168,6 +174,10 @@ export function situational(
   const score = (id: ItemId, before: readonly ItemId[] = []) =>
     (usual.get(id) ?? 0) + (OWN_POINTS[mine.indexOf(id)] ?? 0) + damage(id, before) + fit(id, before).points;
 
+  const usualPlace = new Map(build.situational?.map((s) => [s.itemId, s.averageIndex]));
+  const tooSoon = (id: ItemId, before: readonly ItemId[]) =>
+    !path.includes(id) && (usualPlace.get(id) ?? 0) - before.length >= TOO_SOON;
+
   /* The build's own item stays unless another suits this game clearly better, and wins about as much. */
   const swap: SlotAdvice['swap'] = (own, options, before) => {
     const ofOwn = fit(own, before).points;
@@ -184,7 +194,7 @@ export function situational(
     return (
       options
         .flatMap((id) => {
-          const points = id === own || WIN_MORE.includes(id) ? null : lead(id);
+          const points = id === own || WIN_MORE.includes(id) || tooSoon(id, before) ? null : lead(id);
           return points === null ? [] : [{ id, points }];
         })
         .sort((a, b) => b.points - a.points)[0]?.id ?? null
@@ -201,7 +211,7 @@ export function situational(
     if (pick !== null && need(pick, before) === kind) return pick;
     return options
       .map((o) => o.itemId)
-      .filter((id) => need(id, before) === kind)
+      .filter((id) => need(id, before) === kind && !tooSoon(id, before))
       .sort((x, y) => score(y, before) - score(x, before))[0];
   };
   const coreDone = path.slice(0, coreSize).every((id) => !canBuy(id, owned, items));
@@ -239,8 +249,12 @@ export function situational(
   return { need, fit, options, order, slots, open, boots, picks };
 }
 
-/** The defensive boots when this game asks for them more than for the build's own (D-145). */
+/**
+ * The defensive boots when this game asks for them more than for the build's own (D-145), and only a pair the
+ * build's players do buy (D-154).
+ */
 function bootsFor(
+  build: BuildVariant,
   { path }: ItemOrder,
   { fit, need, held }: Pick<Situational, 'fit' | 'need'> & { held: ReadonlySet<ItemId> },
   owned: ReadonlySet<ItemId>,
@@ -249,11 +263,15 @@ function bootsFor(
   if (finishedBoots(owned, items) !== null) return null;
   const own = path.find((id) => items.get(id)?.tags.includes('Boots'));
   if (own === undefined) return null;
-  const least = DAMAGE_BOOTS.includes(own) ? BOOTS_POINTS.damage : BOOTS_POINTS.other;
   const usual = fit(own).points;
+  const ofOwn = bootsStats(build, own, items);
   const found = DEFENSIVE_BOOTS.flatMap((id) => {
-    const why = id === own || !items.has(id) ? null : need(id);
-    const points = fit(id).points - usual;
+    const stats = bootsStats(build, id, items);
+    if (id === own || !items.has(id) || !stats || stats.share < MIN_BOOTS_SHARE) return [];
+    const why = need(id);
+    const least = BOOTS_POINTS.usual + BOOTS_POINTS.perHalf * Math.log2(BOOTS_POINTS.share / stats.share);
+    const wins = ofOwn && ofOwn.share > 0 ? stats.winRate - ofOwn.winRate : 0;
+    const points = fit(id).points - usual + wins;
     return why !== null && points >= least - (held.has(id) ? HELD_POINTS : 0) ? [{ id, why, points }] : [];
   }).sort((a, b) => b.points - a.points)[0];
   return found ? { own, pick: found.id, need: found.why } : null;

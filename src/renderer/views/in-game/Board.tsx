@@ -2,8 +2,9 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { useEnv, useGameData, type StatIconName } from '../../app/environment';
 import { GameIcon, PositionIcon } from '../../components/icons';
-import { formatCount } from '../../lib/format';
-import type { InGameBoardView } from '../../../shared/contract';
+import { DAMAGE_BG, DAMAGE_KINDS, DAMAGE_TEXT } from '../../lib/damage';
+import { formatCount, formatShare } from '../../lib/format';
+import type { DamageSplitView, InGameBoardView } from '../../../shared/contract';
 import { Champion, Bar, Card, Dot, useHover } from './shared';
 import { clock, differenceTone, goldDifference } from './text';
 
@@ -14,6 +15,7 @@ const MINE = 'ig-face';
 const THEIRS = 'ig-face theirs';
 const HALVES = ['above', 'below'] as const;
 const BOLD = { b: <b /> };
+const TEAMS = ['theirs', 'ours'] as const;
 
 type Mark = InGameBoardView['marks'][number];
 type Objective = InGameBoardView['objectives'][number];
@@ -39,6 +41,7 @@ export function Board({ board }: { board: InGameBoardView | null }) {
       </div>
       <div className="ig-objs-w">
         <Objectives board={board} />
+        {board && (board.damage.ours || board.damage.theirs) && <Damage damage={board.damage} />}
       </div>
     </div>
   );
@@ -54,7 +57,6 @@ function Lanes({ board }: { board: InGameBoardView | null }) {
     <>
       <div className="ig-bh">
         <h3>{t('inGame.lanes')}</h3>
-        <span className="ig-sub">{t('inGame.lanesSub')}</span>
       </div>
       <div className="ig-lanes">
         {!board || board.lanes.length === 0
@@ -226,6 +228,7 @@ function Chart({ board }: { board: InGameBoardView | null }) {
 
 function Objectives({ board }: { board: InGameBoardView | null }) {
   const { t } = useTranslation();
+  if (board?.objectives.length === 0) return null;
   return (
     <>
       <h3>{t('inGame.objectives')}</h3>
@@ -248,25 +251,85 @@ function Row({ objective }: { objective: Objective }) {
   const { t } = useTranslation();
   const env = useEnv();
   const { kind, inS, atS, taken, souls } = objective;
-  const detail = souls
-    ? t('inGame.souls', { ours: souls.ours, theirs: souls.theirs })
-    : taken
-      ? t(taken.ours ? 'inGame.takenUs' : 'inGame.takenThem', { time: clock(taken.timeS) })
-      : t('inGame.firstSpawn');
   const state = inS === null ? ' gone' : inS <= SOON_S ? ' soon' : '';
+  /* The clock times are on hover: the countdown is what matters. */
+  const tip = [
+    atS !== null && inS !== 0 && t('inGame.at', { time: clock(atS) }),
+    taken && t(taken.ours ? 'inGame.takenUs' : 'inGame.takenThem', { time: clock(taken.timeS) }),
+  ];
   return (
-    <div className={`ig-ob${state}`}>
+    <div className={`ig-ob${state}`} title={tip.filter(Boolean).join('\n')}>
       <GameIcon src={env.assets.statIcon(ICONS[kind])} />
       <span>
         <span className="ig-n">{t(`inGame.objective.${kind}`)}</span>
-        <span className="ig-d">{detail}</span>
+        {souls && (
+          <span className="ig-d">{t('inGame.souls', { ours: souls.ours, theirs: souls.theirs })}</span>
+        )}
+        {inS === null && <span className="ig-d">{t('inGame.taken')}</span>}
       </span>
-      {inS !== null && atS !== null && (
-        <span className="ig-tm">
-          <span className={`ig-v${inS === 0 ? ' up' : ''}`}>{inS === 0 ? t('inGame.up') : clock(inS)}</span>
-          <span className="ig-k">{inS === 0 ? t('inGame.alive') : t('inGame.at', { time: clock(atS) })}</span>
-        </span>
+      {inS !== null && (
+        <span className={`ig-v${inS === 0 ? ' up' : ''}`}>{inS === 0 ? t('inGame.up') : clock(inS)}</span>
       )}
     </div>
+  );
+}
+
+/** How the damage of each team usually splits, in thin lines (D-158). On hover, who deals it. */
+function Damage({ damage }: { damage: InGameBoardView['damage'] }) {
+  const { t } = useTranslation();
+  const data = useGameData();
+  const hover = useHover();
+  return (
+    <div className="ig-dm">
+      {TEAMS.map((team) => {
+        const of = damage[team];
+        if (!of) return null;
+        const most = of.champions[0]?.share ?? 1;
+        const name = t(`inGame.team.${team}`);
+        return (
+          <div
+            key={team}
+            className="ig-dm-r"
+            {...hover(
+              <>
+                <b>{name}</b>
+                {of.champions.map(({ championId, share, split }, index) => (
+                  <div key={index} className="ig-dm-c">
+                    {championId === null ? <span /> : <Champion id={championId} />}
+                    <span>{championId !== null && data.championName(championId)}</span>
+                    <Split split={split} width={share / most} />
+                    <span>{t('build.pct', { pct: formatShare(share) })}</span>
+                  </div>
+                ))}
+              </>,
+            )}
+          >
+            <span>{name}</span>
+            <Split split={of.split} />
+            <span className="ig-dm-n">
+              <span className={DAMAGE_TEXT.physical}>
+                {t('inGame.adShare', { pct: formatShare(of.split.physical) })}
+              </span>
+              <span className={DAMAGE_TEXT.magic}>
+                {t('inGame.apShare', { pct: formatShare(of.split.magic) })}
+              </span>
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Split({ split, width = 1 }: { split: DamageSplitView; width?: number }) {
+  return (
+    <span className="dmg" style={{ width: `${width * 100}%` }} aria-hidden="true">
+      {DAMAGE_KINDS.map(
+        (kind) =>
+          split[kind] > 0 && (
+            <i key={kind} className={DAMAGE_BG[kind]} style={{ width: `${split[kind] * 100}%` }} />
+          ),
+      )}
+    </span>
   );
 }

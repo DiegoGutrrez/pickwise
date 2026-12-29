@@ -2,7 +2,9 @@ import { EXTERNAL_LINKS } from '../../../shared/contract';
 import { useTranslation } from 'react-i18next';
 import { useIntent } from '../../app/environment';
 import type { AppState } from '../../../shared/contract';
+import { previewSound, SOUND_IDS } from '../../lib/sounds';
 import { SettingRow, Switch } from './controls';
+import { usePending } from './usePending';
 
 const SIZES = [90, 100, 110, 125, 150] as const;
 // The only language for now.
@@ -25,6 +27,51 @@ export function BuildSection({ state }: { state: AppState }) {
               onClick={() => intent('updateSettings', { build: { flashKey: key } })}
             >
               {t(`settings.build.key${key}`)}
+            </button>
+          ))}
+        </span>
+      </SettingRow>
+    </>
+  );
+}
+
+export function SoundsSection({ state }: { state: AppState }) {
+  const { t } = useTranslation();
+  const intent = useIntent();
+  const [volume, sendVolume] = usePending(state.settings.sounds.volume);
+  const percent = t('settings.sounds.percent', { volume });
+  return (
+    <>
+      <SettingRow title={t('settings.sounds.objectives')} description={t('settings.sounds.objectivesDesc')}>
+        <Switch
+          label={t('settings.sounds.objectives')}
+          checked={state.settings.sounds.objectives}
+          onChange={(objectives) => intent('updateSettings', { sounds: { objectives } })}
+        />
+      </SettingRow>
+      <SettingRow title={t('settings.sounds.volume')} description={t('settings.sounds.volumeDesc')}>
+        <span className="st-vol">
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            aria-label={t('settings.sounds.volume')}
+            aria-valuetext={percent}
+            value={volume}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+              sendVolume(next, { sounds: { volume: next } });
+            }}
+          />
+          <output>{percent}</output>
+        </span>
+      </SettingRow>
+      <SettingRow title={t('settings.sounds.listen')}>
+        <span className="st-pair" role="group" aria-label={t('settings.sounds.listen')}>
+          {SOUND_IDS.map((id) => (
+            <button key={id} type="button" className="btn" onClick={() => previewSound(id)}>
+              {t(`settings.sounds.${id}`)}
             </button>
           ))}
         </span>

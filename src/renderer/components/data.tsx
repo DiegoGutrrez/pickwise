@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatRate, tone } from '../lib/format';
-import { BADGE_ORDER, type BadgeKind } from '../../shared/contract';
+import { BADGE_ORDER, type AppState, type BadgeKind, type DataScope } from '../../shared/contract';
 
 /** A win rate with a smaller % sign, green from 50% and red below (D-039). */
 export function WinRate({ value, className = 'wr' }: { value: number; className?: string }) {
@@ -9,6 +9,29 @@ export function WinRate({ value, className = 'wr' }: { value: number; className?
     <span className={`${className} ${tone(value)}`}>
       {formatRate(value)}
       <small>{t('format.percentSign')}</small>
+    </span>
+  );
+}
+
+/** Where the builds come from, only when it is not what the filters ask for (D-153). */
+export function BuildScope({
+  scope,
+  filters,
+  short = false,
+}: {
+  scope: DataScope | null;
+  filters: AppState['filters'];
+  /** Only the ranks and region, without *builds from*. */
+  short?: boolean;
+}) {
+  const { t } = useTranslation();
+  if (!scope || (scope.tier === filters.tier && scope.region === filters.region)) return null;
+  const name = ({ tier, region }: DataScope) =>
+    t('scope.name', { tier: t(`tier.${tier}`), region: t(`region.${region}`) });
+  const from = name(scope);
+  return (
+    <span className="scope" title={t('scope.tip', { from, filter: name(filters) })}>
+      {short ? from : t('scope.from', { from })}
     </span>
   );
 }

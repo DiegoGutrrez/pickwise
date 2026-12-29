@@ -4,7 +4,7 @@ import { useEnv, useGameData, useIntent } from '../../app/environment';
 import { WinRate } from '../../components/data';
 import { GameIcon } from '../../components/icons';
 import { ItemGroups } from '../../components/ItemGroups';
-import { SupportUpgrades } from '../../components/SupportUpgrades';
+import { JungleCompanions, SupportUpgrades } from '../../components/QuestItems';
 import { formatCount, formatShare } from '../../lib/format';
 import type { Ability, BuildVariantView, BuildView, AppState } from '../../../shared/contract';
 import { importStatusText, variantLabel } from '../champ-select/MatchupBar';
@@ -236,6 +236,12 @@ function Items({ variant }: { variant: BuildVariantView }) {
           </Fragment>
         ))}
       </div>
+      {variant.companions.length > 0 && (
+        <div className="comp">
+          <h3 className="h">{t('companion.title')}</h3>
+          <JungleCompanions companions={variant.companions} />
+        </div>
+      )}
       <h2 className="h">{t('build.core')}</h2>
       <div className="irow">
         {variant.core.map(({ itemId, cost }, index) => (

@@ -13,6 +13,7 @@ import { InGameView } from '../views/in-game/InGameView';
 import { ChampSelectView } from '../views/champ-select/ChampSelectView';
 import { SettingsView } from '../views/settings/SettingsView';
 import { appAssets, EnvProvider } from './environment';
+import { useObjectiveSounds } from './objective-sounds';
 import { useAppStore } from './store';
 
 type ChampSelectMode = 'picks' | 'build';
@@ -21,6 +22,7 @@ type ChampSelectMode = 'picks' | 'build';
 export function App({ bridge }: { bridge: PickwiseBridge }) {
   const state = useAppStore((store): AppState | null => store.state);
   const bundle = useStaticBundle(bridge, state?.filters.patch ?? null);
+  useObjectiveSounds(state);
   return (
     <EnvProvider env={{ bridge, bundle, assets: appAssets, now: Date.now }}>
       <Screen state={state} />

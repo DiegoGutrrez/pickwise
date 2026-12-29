@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useGameData, useIntent } from '../../app/environment';
+import { BuildScope } from '../../components/data';
+import { DAMAGE_BG, DAMAGE_KINDS, DAMAGE_TEXT } from '../../lib/damage';
 import { GameIcon, PositionIcon } from '../../components/icons';
 import { NoteInput } from '../../components/NoteInput';
-import { formatClock, formatCount, formatList, formatShare } from '../../lib/format';
-import type { BuildVariantView, BuildView as BuildVm, RecommendReason, AppState } from '../../../shared/contract';
+import { formatClock, formatCount, formatList, formatRate, formatShare, tone } from '../../lib/format';
+import type { DamageSplitView, BuildVariantView, BuildView as BuildVm, RecommendReason, AppState } from '../../../shared/contract';
 import { variantLabel } from '../champ-select/MatchupBar';
 import { AnswerColumn } from './AnswerColumn';
 import { RuneEditor, RuneEditorSkeleton } from './RuneEditor';
@@ -24,7 +26,10 @@ export function BuildView({ state, view }: { state: AppState; view: BuildVm }) {
     <main className="lay-c">
       <MatchupColumn view={view} />
       <section className="ccol mid scroll-thin" aria-label={t('build.runesLabel')}>
-        <h2 className="h">{t('build.variant')}</h2>
+        <h2 className="h">
+          {t('build.variant')}
+          <BuildScope scope={view.scope} filters={state.filters} />
+        </h2>
         <div className="blk">
           <VariantCards view={view} selected={variant} />
           {variant && <Why variant={variant} />}
@@ -43,12 +48,6 @@ export function BuildView({ state, view }: { state: AppState; view: BuildVm }) {
     </main>
   );
 }
-
-const DAMAGE_KINDS = ['physical', 'magic', 'true'] as const;
-
-/** Static class names, so Tailwind finds them in the source. */
-const DAMAGE_BG = { physical: 'bg-dmg-physical', magic: 'bg-dmg-magic', true: 'bg-dmg-true' } as const;
-const DAMAGE_TEXT = { physical: 'text-dmg-physical', magic: 'text-dmg-magic', true: 'text-dmg-true' } as const;
 
 function MatchupColumn({ view }: { view: BuildVm }) {
   const { t } = useTranslation();
@@ -107,6 +106,7 @@ function MatchupColumn({ view }: { view: BuildVm }) {
           <span className="lb">{t('build.yours')}</span>
           {team(view.myTeam, true)}
         </div>
+        <LaneWinRates view={view} />
       </div>
       <div className="blk">
         <h3 className="h">{vs ? t('matchup.title', { name: me, vs }) : me}</h3>
@@ -120,28 +120,8 @@ function MatchupColumn({ view }: { view: BuildVm }) {
           placeholder={vs ? t('matchup.notePlaceholder') : t('matchup.notePerMatchup')}
         />
       </div>
-      {view.damage && (
-        <div className="blk">
-          <h3 className="h">{t('build.theirDamage')}</h3>
-          <div className="dmg" role="img" aria-label={t('build.damageAria', {
-            physical: formatShare(view.damage.physical),
-            magic: formatShare(view.damage.magic),
-            true: formatShare(view.damage.true),
-          })}>
-            {DAMAGE_KINDS.map((kind) => (
-              <i key={kind} className={DAMAGE_BG[kind]} style={{ width: `${view.damage![kind] * 100}%` }} />
-            ))}
-          </div>
-          <div className="dmg-l">
-            {DAMAGE_KINDS.map((kind) => (
-              <span key={kind}>
-                <b className={DAMAGE_TEXT[kind]}>{t('build.pct', { pct: formatShare(view.damage![kind]) })}</b>{' '}
-                {t(`build.damage.${kind}`)}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+      {view.damage && <DamageBlock title={t('build.theirDamage')} damage={view.damage} />}
+      {view.myDamage && <DamageBlock title={t('build.myDamage')} damage={view.myDamage} />}
       {view.threats.length > 0 && (
         <div className="blk">
           {view.threats.map((threat) => (
@@ -158,6 +138,47 @@ function MatchupColumn({ view }: { view: BuildVm }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** Under each lane, how my team's champion does against the enemy's (D-149). */
+function LaneWinRates({ view }: { view: BuildVm }) {
+  const { t } = useTranslation();
+  const game = useGameData();
+  if (!view.laneMatchups.some((lane) => lane.loading || lane.winRate !== null)) return null;
+  return (
+    <div className="tm">
+      <span className="lb">{t('build.laneWinRate')}</span>
+      {view.laneMatchups.map(({ winRate, games, lowSample, loading }, index) => {
+        const mine = view.myTeam[index] ?? null;
+        const theirs = view.enemyTeam[index] ?? null;
+        if (loading) return <i key={index} className="sk lw-sk" />;
+        if (winRate === null || mine === null || theirs === null) {
+          return (
+            <span key={index} className="lw none" title={t('build.laneNoData')}>
+              {t('build.laneNone')}
+            </span>
+          );
+        }
+        const tip = t(lowSample ? 'build.laneTipLow' : 'build.laneTip', {
+          mine: game.championName(mine),
+          theirs: game.championName(theirs),
+          wr: formatRate(winRate),
+          games: formatCount(games),
+        });
+        return (
+          <span
+            key={index}
+            className={`lw ${tone(winRate)} ${lowSample ? 'low' : ''}`}
+            role="img"
+            title={tip}
+            aria-label={tip}
+          >
+            {formatRate(winRate)}
+          </span>
+        );
+      })}
+    </div>
   );
 }
 
@@ -257,5 +278,35 @@ function Focus({ variant }: { variant: BuildVariantView }) {
         );
       })}
     </ul>
+  );
+}
+
+function DamageBlock({ title, damage }: { title: string; damage: DamageSplitView }) {
+  const { t } = useTranslation();
+  return (
+    <div className="blk">
+      <h3 className="h">{title}</h3>
+      <div
+        className="dmg"
+        role="img"
+        aria-label={t('build.damageAria', {
+          physical: formatShare(damage.physical),
+          magic: formatShare(damage.magic),
+          true: formatShare(damage.true),
+        })}
+      >
+        {DAMAGE_KINDS.map((kind) => (
+          <i key={kind} className={DAMAGE_BG[kind]} style={{ width: `${damage[kind] * 100}%` }} />
+        ))}
+      </div>
+      <div className="dmg-l">
+        {DAMAGE_KINDS.map((kind) => (
+          <span key={kind}>
+            <b className={DAMAGE_TEXT[kind]}>{t('build.pct', { pct: formatShare(damage[kind]) })}</b>{' '}
+            {t(`build.damage.${kind}`)}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }

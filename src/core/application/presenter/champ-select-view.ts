@@ -5,6 +5,7 @@ import type {
   Badge,
   BuildVariant,
   ChampionId,
+  ChampionInfo,
   ChampionListEntry,
   ChampSelectState,
   ItemId,
@@ -39,6 +40,8 @@ export interface PresenterInput {
   record: (myChampionId: ChampionId, vsChampionId: ChampionId) => RecordView | null;
   /** Data Dragon items, for costs and the build focus; empty until loaded. */
   items: ReadonlyMap<ItemId, ItemInfo>;
+  /** Data Dragon champions; empty until loaded. */
+  champions: ReadonlyMap<ChampionId, ChampionInfo>;
   now: Date;
 }
 

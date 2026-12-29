@@ -698,6 +698,7 @@ export class AppService implements IntentHandler {
       notes: this.notes,
       record: (mine, enemy) => this.records.get(recordKey(session.myRole(), mine, enemy)) ?? null,
       items: this.items,
+      champions: new Map(this.champions.map((champion) => [champion.id, champion])),
       now,
     };
     return {

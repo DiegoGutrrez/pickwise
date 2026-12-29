@@ -11,7 +11,14 @@ import {
   runeIdSchema,
   tierSchema,
 } from './schemas';
-import { abilitySchema, itemGroupViewSchema, supportUpgradeViewSchema } from './view-models';
+import {
+  abilitySchema,
+  damageSplitSchema,
+  dataScopeSchema,
+  itemGroupViewSchema,
+  jungleCompanionViewSchema,
+  supportUpgradeViewSchema,
+} from './view-models';
 
 const count = z.int().nonnegative();
 const rate = z.number().nullable();
@@ -53,9 +60,6 @@ export const inGameBuildSchema = z.strictObject({
   winRate: z.number(),
   games: z.number().nonnegative(),
   pickRate: rate,
-  recommended: z.boolean(),
-  /** Its items include one this game asks for. */
-  fits: z.boolean(),
   focus: z.array(z.strictObject({ axis: focusAxisSchema, marks: z.literal([1, 2, 3]) })),
   /** null when no source gives it. */
   byGameLength: z.strictObject({ short: lengthSchema, mid: lengthSchema, long: lengthSchema }).nullable(),
@@ -98,6 +102,8 @@ export const inGamePlanSchema = z.strictObject({
   /** The upgrades of the support quest item, the most taken first; empty in other positions and
    * once I have taken one. */
   upgrades: z.array(supportUpgradeViewSchema),
+  /** The jungle companions to start with; empty in other positions and once the start is over (D-151). */
+  companions: z.array(jungleCompanionViewSchema),
   core: z.strictObject({
     items: z.array(
       z.strictObject({
@@ -165,6 +171,7 @@ export const inGameAdviceSchema = z.strictObject({
   partnerId: championIdSchema.nullable(),
   /** The next item of my build, when *Buy next* is something else. */
   buildNext: z.strictObject({ itemId: itemIdSchema, cost: count }).nullable(),
+  /** Only for a support (D-152). */
   noControlWard: z.boolean(),
   situational: z.array(
     z.strictObject({
@@ -194,7 +201,17 @@ export const inGameAdviceSchema = z.strictObject({
 });
 export type InGameAdviceView = z.infer<typeof inGameAdviceSchema>;
 
-export const objectiveKindSchema = z.enum(['dragon', 'elder', 'baron', 'herald']);
+export const objectiveKindSchema = z.enum(['dragon', 'elder', 'baron', 'grubs', 'herald']);
+export type ObjectiveKindDto = z.infer<typeof objectiveKindSchema>;
+
+/** What a team usually deals, from its champions alone, and who deals it, the most first (D-158). */
+const teamDamageSchema = z.strictObject({
+  split: damageSplitSchema,
+  champions: z.array(
+    z.strictObject({ championId: championIdSchema.nullable(), share: z.number(), split: damageSplitSchema }),
+  ),
+});
+export type TeamDamageView = z.infer<typeof teamDamageSchema>;
 
 export const inGameBoardSchema = z.strictObject({
   lanes: z.array(
@@ -216,6 +233,7 @@ export const inGameBoardSchema = z.strictObject({
       ours: z.boolean(),
     }),
   ),
+  /** Empty in the modes whose times are not known (D-157). */
   objectives: z.array(
     z.strictObject({
       kind: objectiveKindSchema,
@@ -227,6 +245,8 @@ export const inGameBoardSchema = z.strictObject({
       souls: z.strictObject({ ours: count, theirs: count }).nullable(),
     }),
   ),
+  /** null for a team without players, and until the game answers. */
+  damage: z.strictObject({ ours: teamDamageSchema.nullable(), theirs: teamDamageSchema.nullable() }),
 });
 export type InGameBoardView = z.infer<typeof inGameBoardSchema>;
 
@@ -239,6 +259,8 @@ export const inGameViewSchema = z.strictObject({
   championId: championIdSchema.nullable(),
   /** What the builds are about: my position, and the ranks and region their source really has. */
   scope: z.strictObject({ role: roleSchema, tier: tierSchema, region: regionSchema }).nullable(),
+  /** The same for the win rate impact of the items; null until they are here. */
+  itemScope: dataScopeSchema.nullable(),
   /** The builds are still on their way. */
   loading: z.boolean(),
   builds: z.array(inGameBuildSchema),

@@ -1213,6 +1213,15 @@
     font-weight: 500;
     color: var(--color-up);
   }
+  .scope {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-muted);
+    cursor: help;
+  }
+  h2.h .scope {
+    margin-left: auto;
+  }
   .wrmid {
     font-size: 22px;
     font-weight: 300;
@@ -1277,6 +1286,24 @@
   }
   .tm .me {
     box-shadow: 0 0 0 2px var(--color-accent);
+  }
+  .tm .lw {
+    width: 34px;
+    font-size: 15px;
+    line-height: 1.2;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .tm .lw.low {
+    opacity: 0.5;
+  }
+  .tm .lw.none {
+    color: var(--color-muted);
+  }
+  .tm .lw-sk {
+    width: 34px;
+    height: 16px;
+    border-radius: 5px;
   }
   .why {
     font-size: 13px;
@@ -1691,11 +1718,14 @@
     color: var(--color-muted);
     margin-left: -14px;
   }
-  /* The support quest upgrades, also in the in-game view */
+  /* The support quest upgrades and the jungle companions, also in the in-game view */
+  .comp {
+    margin: 0 0 22px;
+  }
   .sus {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-    gap: 6px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
     margin-top: 6px;
   }
   .su {
@@ -1734,18 +1764,13 @@
     display: block;
     font-size: 12.5px;
     line-height: 1.35;
-    color: var(--color-muted);
-  }
-  .su-t b {
-    font-weight: 500;
-    color: var(--color-text);
   }
 
   /* Situational items by use, also in the in-game view */
   .ugs {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
     margin-top: 6px;
     padding: 0 8px;
   }

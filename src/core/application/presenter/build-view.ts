@@ -1,13 +1,20 @@
 import { MIN_BUILD_SHARE, recommendedVariant } from '../../domain/builds';
 import { buildFocus, buildItems } from '../../domain/focus';
 import { itemGroups, type ItemGroup } from '../../domain/item-groups';
+import { COMPANION_AIMS, jungleCompanions } from '../../domain/jungle-item';
 import { startingSet, supportUpgrades, UPGRADE_AIMS, type SupportUpgrade } from '../../domain/support-item';
-import type { BuildVariant, ItemId, ItemInfo } from '../../domain/types';
-import type {
-  BuildVariantView,
-  BuildView,
-  ItemGroupView,
-  SupportUpgradeView,
+import { reliabilityOf } from '../../domain/rank';
+import { usualDamage } from '../../domain/threat';
+import type { BuildVariant, Filters, ItemId, ItemInfo } from '../../domain/types';
+import {
+  LANE_ORDER,
+  type BuildVariantView,
+  type BuildView,
+  type DataScope,
+  type ItemGroupView,
+  type JungleCompanionView,
+  type LaneMatchupView,
+  type SupportUpgradeView,
 } from '../../../shared/contract';
 import {
   allySlots,
@@ -19,8 +26,8 @@ import {
 } from './champ-select-view';
 
 /**
- * The build view of the champion I locked (D-052); null before. No source gives the damage of the enemy
- * team, their threats or what a variant is for, so those stay empty: the view hides them.
+ * The build view of the champion I locked (D-052); null before. No source gives the enemy threats or what a
+ * variant is for, so those stay empty: the view hides them.
  */
 export function presentBuild(input: PresenterInput): BuildView | null {
   const { session, builds, now } = input;
@@ -31,19 +38,26 @@ export function presentBuild(input: PresenterInput): BuildView | null {
   const variants = session.variantsOf(championId);
   const shown = variants && builds.shownVariant(championId, variants);
   const vsChampionId = session.enemyLaner();
+  const enemyTeam = enemySlots(session, state).map((slot) => slot.championId);
+  const myTeam = allySlots(session, state).map((slot) => slot.championId);
+  const damageOf = (team: readonly (number | null)[]) =>
+    usualDamage(team.flatMap((id) => (id === null ? [] : (input.champions.get(id)?.key ?? []))));
   return {
     championId,
     role: session.myRole(),
     finalizationMs: session.finalizationMs(now.getTime()),
     vsChampionId,
     partnerChampionId: session.duo()?.championId ?? null,
-    enemyTeam: enemySlots(session, state).map((slot) => slot.championId),
-    myTeam: allySlots(session, state).map((slot) => slot.championId),
+    enemyTeam,
+    myTeam,
+    laneMatchups: LANE_ORDER.map((role) => laneMatchup(session.laneMatchup(role))),
     record: vsChampionId === null ? null : input.record(championId, vsChampionId),
     note: noteFor(input.notes, championId, vsChampionId),
-    damage: null,
+    damage: damageOf(enemyTeam),
+    myDamage: damageOf(myTeam),
     threats: [],
     variants: (variants ?? []).map((variant) => variantView(input, variant, variants ?? [])),
+    scope: scopeOf(session.buildFilters(championId)),
     selectedVariantKey: shown?.key ?? null,
     loading: variants === null,
     importStatus: {
@@ -52,6 +66,18 @@ export function presentBuild(input: PresenterInput): BuildView | null {
         : { state: 'idle' as const, what: null, pageName: null }),
       variantKey: builds.importedVariant(championId),
     },
+  };
+}
+
+function laneMatchup({
+  stat,
+  loading,
+}: ReturnType<PresenterInput['session']['laneMatchup']>): LaneMatchupView {
+  return {
+    winRate: stat?.wr ?? null,
+    games: stat?.games ?? 0,
+    lowSample: stat !== null && reliabilityOf(stat.games) === 'low',
+    loading,
   };
 }
 
@@ -93,6 +119,7 @@ function variantView(
     supportUpgrades: supportUpgrades(variant, session.itemStats, items).map((upgrade) =>
       upgradeView(upgrade),
     ),
+    companions: companionViews(variant),
     situational: groupsView(itemGroups(variant, session.itemStats, items), items),
     skills: skills
       ? { maxOrder: skills.maxOrder, sequence: skills.sequence, winRate: winRate(skills) }
@@ -104,6 +131,16 @@ export const upgradeView = (
   { itemId, share }: SupportUpgrade,
   state: SupportUpgradeView['state'] = 'later',
 ): SupportUpgradeView => ({ itemId, aim: UPGRADE_AIMS.get(itemId) ?? 'survive', share, state });
+
+export const scopeOf = (filters: Filters | null): DataScope | null =>
+  filters && { tier: filters.tier, region: filters.region };
+
+export const companionViews = (build: BuildVariant): JungleCompanionView[] =>
+  jungleCompanions(build).map(({ itemId, share }) => ({
+    itemId,
+    aim: COMPANION_AIMS.get(itemId) ?? 'stick',
+    share,
+  }));
 
 /** The groups with prices, and what I carry of them. */
 export function groupsView(

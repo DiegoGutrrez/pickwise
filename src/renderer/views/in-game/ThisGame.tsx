@@ -8,7 +8,6 @@ import { ItemGroups } from '../../components/ItemGroups';
 import { Champion, Item, Bar, Card, useHover } from './shared';
 
 const CONTROL_WARD = 2055;
-const CONTROL_WARD_GOLD = 75;
 const BOLD = { b: <b /> };
 
 type Reason = NonNullable<InGameAdviceView['next']>['reason'];
@@ -53,9 +52,7 @@ export function ThisGame({ state, view }: { state: AppState; view: InGameView })
       )}
       {view.itemGroups.length > 0 && (
         <div className="ig-sec">
-          <h3>
-            {t('itemUse.title')} <span className="ig-sub">{t('itemUse.sub')}</span>
-          </h3>
+          <h3>{t('itemUse.title')}</h3>
           <ItemGroups
             groups={view.itemGroups}
             onPick={view.advice ? (itemId) => intent('pinItem', { itemId }) : undefined}
@@ -125,8 +122,8 @@ function Advice({ state, view, advice }: { state: AppState; view: InGameView; ad
           <br />
           {t('inGame.tipImpact', {
             impact: percent(impact),
-            tier: t(`tier.${state.filters.tier}`),
-            region: t(`region.${state.filters.region}` as 'region.WORLD'),
+            tier: t(`tier.${(view.itemScope ?? state.filters).tier}`),
+            region: t(`region.${(view.itemScope ?? state.filters).region}` as 'region.WORLD'),
           })}
         </>
       )}
@@ -155,8 +152,9 @@ function Advice({ state, view, advice }: { state: AppState; view: InGameView; ad
                 <div className="ig-n">{data.itemName(next.itemId)}</div>
                 <div className="ig-kpis">
                   <div>
-                    <span className="ig-v gold">{formatCount(next.cost)}</span>
-                    <span className="ig-k">{t('inGame.gold')}</span>
+                    <span className="ig-v gold" title={t('inGame.gold')}>
+                      {formatCount(next.cost)}
+                    </span>
                   </div>
                   {next.impact !== null && (
                     <div>
@@ -180,7 +178,7 @@ function Advice({ state, view, advice }: { state: AppState; view: InGameView; ad
               {next.champions.length > 0 && (
                 <div className="ig-ev-l">
                   {next.champions.map((champion) => (
-                    <Evidence key={champion.championId} evidence={champion} reason={next.reason} />
+                    <Evidence key={champion.championId} evidence={champion} />
                   ))}
                 </div>
               )}
@@ -194,9 +192,7 @@ function Advice({ state, view, advice }: { state: AppState; view: InGameView; ad
       {advice.noControlWard && (
         <p className="ig-ward">
           <Item id={CONTROL_WARD} />
-          <span>
-            <Trans i18nKey="inGame.ward" values={{ gold: CONTROL_WARD_GOLD }} components={BOLD} />
-          </span>
+          <b>{t('inGame.ward')}</b>
         </p>
       )}
 
@@ -223,21 +219,24 @@ function Advice({ state, view, advice }: { state: AppState; view: InGameView; ad
                         type="button"
                         className="ig-row fit"
                         onClick={() => intent('selectLiveBuild', { variantKey: build.key })}
+                        {...hover(
+                          t('inGame.fitsHas', { items: names(fits.items), own: names(fits.ownItems) }),
+                        )}
                       >
-                        {build.signatureItemId !== null ? <Item id={build.signatureItemId} /> : <span />}
+                        {build.signatureItemId !== null ? (
+                          <Item id={build.signatureItemId} title={false} />
+                        ) : (
+                          <span />
+                        )}
                         <span className="ig-rw">
                           <span className="ig-rn">{t('inGame.fitsBetter', { name: buildName(build) })}</span>
                           <span className="ig-rm">
                             {fits.championIds.map((id) => (
                               <Champion key={id} id={id} />
                             ))}
-                            <span>
-                              {t('inGame.fitsHas', { items: names(fits.items), own: names(fits.ownItems) })}
-                            </span>
                           </span>
                         </span>
                         <span className="ig-num">
-                          <span className="ig-go">{t('inGame.follow')}</span>
                           <span className="ig-sub">{build.winRate.toFixed(1)}%</span>
                         </span>
                       </button>
@@ -273,13 +272,11 @@ function Advice({ state, view, advice }: { state: AppState; view: InGameView; ad
                 type="button"
                 className="ig-row plain"
                 onClick={() => intent('pinItem', { itemId: buildNext.itemId })}
+                {...hover(t('inGame.orFollow', { build: buildName(selected) }))}
               >
-                <Item id={buildNext.itemId} />
+                <Item id={buildNext.itemId} title={false} />
                 <span className="ig-rw">
-                  <span className="ig-rn">
-                    {t('inGame.orFollow', { name: data.itemName(buildNext.itemId) })}
-                  </span>
-                  <span className="ig-rm">{t('inGame.orFollowSub', { build: buildName(selected) })}</span>
+                  <span className="ig-rn">{data.itemName(buildNext.itemId)}</span>
                 </span>
                 <span className="ig-num">
                   <span className="ig-cost">{formatCount(buildNext.cost)}</span>
@@ -293,25 +290,18 @@ function Advice({ state, view, advice }: { state: AppState; view: InGameView; ad
   );
 }
 
-function Evidence({ evidence, reason }: { evidence: EvidenceView; reason: Reason }) {
+function Evidence({ evidence }: { evidence: EvidenceView }) {
   const { t } = useTranslation();
   const data = useGameData();
-  const { championId, value, unit, deaths, rank } = evidence;
+  const { championId, value, unit, deaths } = evidence;
   const shown = unit === 'itemGold' ? formatCompact(value) : unit === 'score' ? `${value}/${deaths}` : value;
   return (
     <div className="ig-evr">
       <Champion id={championId} />
-      <span className="ig-t">
-        <b>{data.championName(championId)}</b>
-        <span>{t(`inGame.line.${reason as 'heal'}`)}</span>
-      </span>
+      <b>{data.championName(championId)}</b>
       <span className="ig-nv">
         <span className="ig-v">{shown}</span>
-        <span className="ig-k">
-          {unit === 'itemGold'
-            ? t('inGame.inItems', { rank: t(`inGame.rank.${(rank ?? 1) as 1}`) })
-            : t(`inGame.unit.${unit}`)}
-        </span>
+        <span className="ig-k">{t(`inGame.unit.${unit}`)}</span>
       </span>
     </div>
   );

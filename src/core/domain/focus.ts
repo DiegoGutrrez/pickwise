@@ -68,7 +68,7 @@ export function focusOfItems(itemIds: readonly ItemId[], items: ReadonlyMap<Item
     .slice(0, MAX_FOCUS_AXES);
 }
 
-/** The build's own items, in buy order: the recommended core, then the most played option of slots 4 to 6. */
+/** The build's own items, in buy order: the recommended core, then the most played option of each later slot. */
 export function buildItems(variant: BuildVariant): ItemId[] {
   const out: ItemId[] = [];
   const core = recommendedCore(variant.core, variant.games);

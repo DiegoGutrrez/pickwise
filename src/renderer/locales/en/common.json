@@ -439,8 +439,14 @@
     "loadingIntoGame": "Loading into game",
     "enemy": "Enemy",
     "yours": "Yours",
+    "laneWinRate": "Win %",
+    "laneTip": "{{mine}} wins {{wr}}% against {{theirs}} · {{games}} games",
+    "laneTipLow": "{{mine}} wins {{wr}}% against {{theirs}} · {{games}} games, low sample",
+    "laneNone": "–",
+    "laneNoData": "A pick is missing, or no source has this matchup",
     "withAdc": "with {{name}}",
     "theirDamage": "Their damage",
+    "myDamage": "Your team's damage",
     "damageAria": "{{physical}}% physical, {{magic}}% magic, {{true}}% true damage",
     "damage": {
       "physical": "physical",
@@ -527,6 +533,7 @@
       "thresholds": "Thresholds",
       "display": "Display",
       "build": "Build",
+      "sounds": "Sounds",
       "experimental": "Experimental",
       "window": "Window",
       "language": "Language",
@@ -702,6 +709,19 @@
       "keyD": "D",
       "keyF": "F"
     },
+    "sounds": {
+      "objectives": "Objective voice",
+      "objectivesDesc": "In game, a voice says the name of each objective one minute before it appears: dragon, Voidgrubs, Rift Herald, Baron Nashor and Elder Dragon.",
+      "listen": "Listen to them",
+      "volume": "Volume",
+      "volumeDesc": "How loud the voice is, within the volume Pickwise has in the Windows volume mixer.",
+      "percent": "{{volume}}%",
+      "dragon": "Dragon",
+      "grubs": "Voidgrubs",
+      "herald": "Herald",
+      "baron": "Baron",
+      "elder": "Elder"
+    },
     "experimental": {
       "lead": "Features still being tried. They start off; turn one on, play a few games with it, then keep it or turn it off.",
       "lockIn": "Import on lock in",
@@ -812,17 +832,17 @@
   },
   "supportItem": {
     "title": "Support item",
-    "share": "{{share}}% take it",
+    "share": "{{share}}%",
     "shareTip": "Share among the five upgrades, in this champion's games",
     "state": {
       "next": "next"
     },
     "aim": {
-      "survive": "To go in and survive.",
-      "protect": "To protect an ally.",
-      "poke": "To add poke damage.",
-      "chase": "To engage and chase together.",
-      "focus": "To take down one target."
+      "survive": "To go in and survive",
+      "protect": "To protect an ally",
+      "poke": "To add poke damage",
+      "chase": "To engage and chase together",
+      "focus": "To take down one target"
     },
     "effect": {
       "survive": "You take less damage for 2 s when hit, then slow enemies around you.",
@@ -832,9 +852,27 @@
       "focus": "Your attack after an ability makes a champion take more damage for 4 s."
     }
   },
+  "scope": {
+    "name": "{{tier}} {{region}}",
+    "from": "builds from {{from}}",
+    "tip": "Your filter is {{filter}}, but the source only has builds of {{from}}: what players take comes from there. The win rates are set around what the champion wins in {{filter}}."
+  },
+  "companion": {
+    "title": "Jungle companion",
+    "shareTip": "Share among the three companions, in the games of this build",
+    "aim": {
+      "stick": "To stick to enemies in fights",
+      "roam": "To gank and move around the map",
+      "shield": "To survive when you go in"
+    },
+    "effect": {
+      "stick": "Every so often, your next hit burns and slows; at once after a large monster.",
+      "roam": "You move faster when you enter brush, and more after a large monster.",
+      "shield": "You get a shield out of combat and after a large monster."
+    }
+  },
   "itemUse": {
     "title": "By what you need",
-    "sub": "· the same every game",
     "armor": "Against AD",
     "magicResist": "Against AP",
     "crowdControl": "Against CC",
@@ -856,11 +894,8 @@
     "boardLabel": "Gold and objectives",
     "general": "In general",
     "builds": "Builds",
-    "context": "{{champion}} {{role}}, {{tier}} {{region}}",
     "lost": "No answer from the game since {{time}}. This is that moment.",
     "noBuilds": "No builds from the sources for this champion",
-    "rec": "rec.",
-    "fitsTag": "fits",
     "focusTitle": "What the build gives",
     "focusTip": "Computed from its items' stats in Data Dragon.",
     "lengths": "Win rate by game length",
@@ -883,7 +918,6 @@
     },
     "startsWith": "Starts with {{list}}.",
     "laterSlot": "{{slot}}th in this build",
-    "situational": "Situational",
     "situationalTip": "Bought late with this build. The win rate is for any point of the game.",
     "pickTip": "{{share}}% buy it here",
     "because": "{{use}}: {{champion}} {{kills}}/{{deaths}}",
@@ -905,9 +939,9 @@
     "skillGrid": "Skill per level: {{sequence}}",
     "buyNext": "Buy next",
     "startingItems": "Starting items",
-    "startingGold": "gold, all you start with",
+    "startingGold": "gold",
     "gold": "gold",
-    "impact": "win rate impact",
+    "impact": "win rate",
     "nothingNext": "Your build is complete",
     "yourAdc": "your ADC",
     "tag": {
@@ -930,7 +964,7 @@
       "mages": "Boost your mages"
     },
     "effect": {
-      "start": "Starts the support quest",
+      "start": "Your build's starting item",
       "quest": "<b>Free</b>: your support item's upgrade",
       "choice": "Not in your build: you picked it",
       "build": "Next in your build path",
@@ -948,46 +982,22 @@
       "carry": "<b>Attack speed and damage</b> for {{partner}}",
       "mages": "<b>More magic damage</b> for your team"
     },
-    "line": {
-      "ad": "Deals physical damage",
-      "ap": "Deals magic damage",
-      "attacks": "Hits with basic attacks",
-      "crit": "Hits with critical strikes",
-      "heal": "Heals a lot",
-      "shields": "Shields a lot",
-      "tanks": "Hard to kill",
-      "burst": "Can burst you down",
-      "dive": "Jumps on your back line",
-      "cc": "Has hard crowd control",
-      "carry": "Attacks all game",
-      "mages": "Deals magic damage"
-    },
-    "inItems": "in items, {{rank}}",
-    "rank": {
-      "1": "1st",
-      "2": "2nd",
-      "3": "3rd",
-      "4": "4th",
-      "5": "5th"
-    },
     "unit": {
+      "itemGold": "gold",
       "assists": "assists",
       "kills": "kills",
       "score": "kills / deaths"
     },
-    "ward": "<b>No Control Ward</b> in your inventory. Buy one too, {{gold}} gold.",
+    "ward": "No Control Ward",
     "fitsTitle": "Fits this game",
-    "fitsBetter": "{{name}} fits better",
+    "fitsBetter": "{{name}} build",
     "fitsHas": "It has {{items}}; yours has {{own}}.",
     "none": "none",
-    "follow": "Follow it",
     "fitsAlready": "Your build, <b>{{name}}</b>, already has <b>{{matched}} of {{total}}</b>",
-    "orFollow": "Or follow your build: {{name}}",
-    "orFollowSub": "The next item of {{build}}, no swap",
+    "orFollow": "The next item of your build, {{build}}",
     "tipImpact": "Impact {{impact}}: win rate after buying it minus before, {{tier}} {{region}}.",
     "tipGames": "Item stats from {{games}} {{champion}} games.",
     "lanes": "Gold by lane",
-    "lanesSub": "items, you minus them",
     "tipLane": "<b>{{theirs}}</b> ≈ {{theirGold}} vs <b>{{mine}}</b> ≈ {{mineGold}} in items",
     "tipLaneText": "An estimate from item prices: the game does not share anyone else's gold.",
     "chart": "Gold difference",
@@ -1007,19 +1017,25 @@
     "ours": "yours",
     "theirs": "theirs",
     "objectives": "Next objectives",
+    "team": {
+      "ours": "Your team",
+      "theirs": "Enemy team"
+    },
+    "adShare": "{{pct}}% AD",
+    "apShare": "{{pct}}% AP",
     "objective": {
       "dragon": "Dragon",
       "elder": "Elder Dragon",
       "baron": "Baron Nashor",
+      "grubs": "Voidgrubs",
       "herald": "Rift Herald"
     },
-    "firstSpawn": "First spawn",
-    "souls": "Soul race {{ours}} – {{theirs}} for you",
+    "souls": "{{ours}} – {{theirs}}",
+    "taken": "Taken",
     "takenUs": "Taken by you at {{time}}",
     "takenThem": "Taken by them at {{time}}",
     "up": "up",
-    "alive": "alive now",
-    "at": "at {{time}}",
+    "at": "At {{time}}",
     "betterHere": "Better this game",
     "gameTip": "This game: {{points}} points against an ordinary one",
     "insteadOf": "Instead of {{name}}"

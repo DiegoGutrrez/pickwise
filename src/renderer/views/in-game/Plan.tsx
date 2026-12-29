@@ -3,9 +3,16 @@ import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameData, useIntent } from '../../app/environment';
 import { formatCount, formatList, formatRate, formatShare, formatSigned, tone } from '../../lib/format';
+import { BuildScope } from '../../components/data';
 import { GameIcon } from '../../components/icons';
-import { SupportUpgrades } from '../../components/SupportUpgrades';
-import type { InGameBuildView, InGamePlanView, InGameView, NeedKindDto } from '../../../shared/contract';
+import { JungleCompanions, SupportUpgrades } from '../../components/QuestItems';
+import type {
+  AppState,
+  InGameBuildView,
+  InGamePlanView,
+  InGameView,
+  NeedKindDto,
+} from '../../../shared/contract';
 import { Item, Bar, Card, useHover } from './shared';
 import { clock } from './text';
 
@@ -18,9 +25,11 @@ const BOUGHT = 'bought' as const;
 const NEXT = 'next' as const;
 /** What an item gains or loses in this game shows from this many points. */
 const SHOWN_POINTS = 0.5;
+/** The line under the builds (focus marks and game length) is hidden for now: the user does not use it (D-155). */
+const SHOW_GOOD = false as boolean;
 type Because = InGamePlanView['core']['items'][number]['because'];
 
-export function Plan({ view }: { view: InGameView }) {
+export function Plan({ view, filters }: { view: InGameView; filters: AppState['filters'] }) {
   const { t } = useTranslation();
   const data = useGameData();
   const selected = view.builds.find((build) => build.key === view.selectedBuildKey) ?? null;
@@ -28,16 +37,9 @@ export function Plan({ view }: { view: InGameView }) {
     <div className="ig-ph">
       <span className="ig-side">{t('inGame.general')}</span>
       <h2>{t('inGame.builds')}</h2>
-      {view.championId !== null && view.scope && (
-        <span className="ig-sub ig-context">
-          {t('inGame.context', {
-            champion: data.championName(view.championId),
-            role: t(`role.${view.scope.role}`).toLowerCase(),
-            tier: t(`tier.${view.scope.tier}`),
-            region: t(`region.${view.scope.region}`),
-          })}
-        </span>
-      )}
+      <span className="ig-sub ig-context">
+        <BuildScope scope={view.scope} filters={filters} short />
+      </span>
     </div>
   );
 
@@ -69,7 +71,7 @@ export function Plan({ view }: { view: InGameView }) {
         )}
         <div className="ig-tabcol">
           <Tabs view={view} />
-          {selected && <Good build={selected} />}
+          {SHOW_GOOD && selected && <Good build={selected} />}
         </div>
       </div>
       {view.plan && <Order plan={view.plan} started={view.gameTimeS !== null} />}
@@ -77,6 +79,12 @@ export function Plan({ view }: { view: InGameView }) {
         <div className="ig-sup">
           <h3>{t('supportItem.title')}</h3>
           <SupportUpgrades upgrades={view.plan.upgrades} />
+        </div>
+      )}
+      {view.plan && view.plan.companions.length > 0 && (
+        <div className="ig-sup">
+          <h3>{t('companion.title')}</h3>
+          <JungleCompanions companions={view.plan.companions} />
         </div>
       )}
       {view.skills && view.championId !== null && (
@@ -104,18 +112,6 @@ function Tabs({ view }: { view: InGameView }) {
             <span className={tone(build.winRate)}>{formatRate(build.winRate)}%</span>
             {DOT}
             {formatCount(build.games)}
-            {build.recommended && (
-              <>
-                {DOT}
-                <span className="ig-rec">{t('inGame.rec')}</span>
-              </>
-            )}
-            {build.fits && (
-              <>
-                {DOT}
-                <span className="ig-gm">{t('inGame.fitsTag')}</span>
-              </>
-            )}
           </span>
         </button>
       ))}
@@ -200,7 +196,7 @@ function Order({ plan, started }: { plan: InGamePlanView; started: boolean }) {
   const support = plan.start.items[0];
   const focused = plan.slots.some((slot) => slot.state === 'next');
   return (
-    <div className="ig-slots">
+    <div className={`ig-slots${plan.slots.length > 3 ? ' is-long' : ''}`}>
       <div className="ig-slot">
         <h3>{t('inGame.start')}</h3>
         <div className="ig-core">
@@ -298,10 +294,9 @@ function Order({ plan, started }: { plan: InGamePlanView; started: boolean }) {
                       <span className="ig-k ig-gm">
                         <Use use={option.use} because={option.because} />
                       </span>
-                    ) : option.recommended && !option.own ? (
-                      <span className="ig-k ig-gm">{t('inGame.betterHere')}</span>
                     ) : (
-                      option.situational && <span className="ig-k">{t('inGame.situational')}</span>
+                      option.recommended &&
+                      !option.own && <span className="ig-k ig-gm">{t('inGame.betterHere')}</span>
                     )}
                   </span>
                   {option.winRate !== null && (
@@ -424,10 +419,12 @@ function Loading({ header }: { header: React.ReactNode }) {
           </span>
         ))}
       </div>
-      <div className="ig-good">
-        <Bar w={320} h={13} />
-        <Bar w={260} h={10} />
-      </div>
+      {SHOW_GOOD && (
+        <div className="ig-good">
+          <Bar w={320} h={13} />
+          <Bar w={260} h={10} />
+        </div>
+      )}
       <div className="ig-slots">
         <div className="ig-slot">
           <h3>{t('inGame.start')}</h3>

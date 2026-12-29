@@ -211,6 +211,45 @@ export function isAhead(threat: Threat, team: readonly Threat[]): boolean {
   return threat.player.kills > threat.player.deaths && threat.gold >= AHEAD * average;
 }
 
+/** Shares of damage by kind, 0 to 1. */
+export interface DamageSplit {
+  physical: number;
+  magic: number;
+  true: number;
+}
+
+export interface ChampionDamage {
+  championKey: string;
+  /** Their part of the team's damage, 0 to 1. */
+  share: number;
+  split: DamageSplit;
+}
+
+/** What each champion of a team usually deals, from the champions alone, the most first (D-158). */
+export function usualDamageByChampion(championKeys: readonly string[]): ChampionDamage[] {
+  const team = championKeys.map((championKey) => ({ championKey, traits: championTraits(championKey) }));
+  const total = team.reduce((sum, { traits }) => sum + DAMAGE_WEIGHT[traits.kind], 0);
+  return team
+    .map(({ championKey, traits }) => ({
+      championKey,
+      share: DAMAGE_WEIGHT[traits.kind] / total,
+      split: { physical: traits.physical, magic: traits.magic, true: traits.trueDamage },
+    }))
+    .sort((a, b) => b.share - a.share);
+}
+
+/**
+ * How a team's damage usually splits, from the champions alone: in champ select there are no items yet
+ * (D-149). Null without champions.
+ */
+export function usualDamage(championKeys: readonly string[]): DamageSplit | null {
+  const team = usualDamageByChampion(championKeys);
+  if (team.length === 0) return null;
+  const of = (kind: keyof DamageSplit) =>
+    team.reduce((sum, { share, split }) => sum + share * split[kind], 0);
+  return { physical: of('physical'), magic: of('magic'), true: of('true') };
+}
+
 /** The share of a team's damage that is magic, 0 to 1, true damage left out; null without players. */
 export function magicShare(team: readonly Threat[]): number | null {
   const magic = sumOf(team, (t) => t.magic);

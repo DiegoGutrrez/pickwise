@@ -199,9 +199,9 @@ export interface ItemOptionStats extends Counts {
   pickRate?: number;
 }
 
-/** A slot after the core: the options for the 4th, 5th or 6th item. */
+/** A slot after the core: the options for the 4th, 5th or 6th item, and a bot laner's 7th (D-148). */
 export interface ItemSlotStats {
-  slot: 4 | 5 | 6;
+  slot: 4 | 5 | 6 | 7;
   options: ItemOptionStats[];
 }
 
@@ -692,6 +692,12 @@ export interface Settings {
   build: {
     /** Which key Flash goes on when importing spells (D-052). */
     flashKey: 'D' | 'F';
+  };
+  sounds: {
+    /** A voice says each objective's name one minute before it appears (D-157). */
+    objectives: boolean;
+    /** From 0 to 100, on top of the Windows mixer's. */
+    volume: number;
   };
   window: {
     interfaceSize: InterfaceSize;

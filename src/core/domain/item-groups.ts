@@ -32,10 +32,15 @@ export const MIN_ITEM_GAMES = 50;
 /** 🧪 The impact of an item with this many games counts half when sorting: small samples jump around. */
 const HALF_TRUST_GAMES = 1000;
 /**
- * Plated Steelcaps and Mercury's Treads: the cheapest answers to AD and AP for any champion. The figures
- * leave boots out, so they go first, without an impact.
+ * Plated Steelcaps and Mercury's Treads: the cheapest answers to AD and AP. The item figures have boots in a
+ * handful of games, so they go first, without an impact.
  */
-const DEFENSIVE_BOOTS: readonly ItemId[] = [3047, 3111];
+export const DEFENSIVE_BOOTS: readonly ItemId[] = [3047, 3111];
+/**
+ * 🧪 A pair fewer players of the build buy than this is not for this champion (D-154): one game in seven is
+ * heavy on AD, so they pass on it even then.
+ */
+export const MIN_BOOTS_SHARE = 0.02;
 /** Items per use, without the boots. */
 export const ITEMS_PER_USE = 3;
 
@@ -56,6 +61,29 @@ export interface ItemGroup {
 /** The impact to sort by: the fewer the games, the closer to zero. */
 export const trustedImpact = ({ winRateImpact, games }: ItemStats): number =>
   ((winRateImpact ?? 0) * games) / (games + HALF_TRUST_GAMES);
+
+/** How a pair of boots does with a build: the share of its players who buy it, and its win rate in percent. */
+export interface BootsStats {
+  share: number;
+  winRate: number;
+}
+
+/**
+ * From everything bought with the build; without that list, from its cores. Null when the source says
+ * nothing about the boots of this build.
+ */
+export function bootsStats(build: BuildVariant, id: ItemId, items: Items): BootsStats | null {
+  const isBoots = (other: ItemId) => items.get(other)?.tags.includes('Boots') ?? false;
+  const known = build.situational
+    ? build.situational.filter((s) => isBoots(s.itemId))
+    : build.core.filter((set) => set.items.some(isBoots));
+  const all = known.reduce((sum, { games }) => sum + games, 0);
+  if (all === 0) return null;
+  const mine = known.filter((s) => ('itemId' in s ? s.itemId === id : s.items.includes(id)));
+  const games = mine.reduce((sum, s) => sum + s.games, 0);
+  const wins = mine.reduce((sum, s) => sum + s.wins, 0);
+  return { share: games / all, winRate: games > 0 ? (100 * wins) / games : 0 };
+}
 
 /** What an item is for, from its stats and effects. An item can be for several things. */
 export function itemUses(item: ItemInfo): ItemUse[] {
@@ -93,7 +121,10 @@ export function itemGroups(
     )
     .sort((a, b) => trustedImpact(b) - trustedImpact(a))
     .map((s): GroupedItem => ({ itemId: s.itemId, impact: s.winRateImpact, games: s.games }));
-  const pairs = boots ? DEFENSIVE_BOOTS.map((itemId) => ({ itemId, impact: null, games: null })) : [];
+  const theyBuy = (id: ItemId) => (bootsStats(build, id, items)?.share ?? 1) >= MIN_BOOTS_SHARE;
+  const pairs = boots
+    ? DEFENSIVE_BOOTS.filter(theyBuy).map((itemId) => ({ itemId, impact: null, games: null }))
+    : [];
 
   const usedFor = (use: ItemUse) => (entry: GroupedItem) => {
     const item = items.get(entry.itemId);
